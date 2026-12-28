@@ -25,7 +25,47 @@ MACRO switchBankVar
 ENDM
 
 macro tableEntry
-    def _id_\1 = (@ - .) / 2
+    ; auto convert label name to constant name
+    def _constName equs ""
+    def _constName_char equs ""
+    def _constName_charUpper equs ""
+    ; 0 = non-alphanumeric, 1 = lowercase, 2 = uppercase, 3 = digit, 4 = underscore
+    def _constName_charTypeOld = -1
+    def _constName_charTypeNew = -1
+    for i, strlen("\1")
+        redef _constName_char equs strrpl(strslice("\1", i, i+1), ".", "_")
+        redef _constName_charLower equs strlwr("{_constName_char}")
+        redef _constName_charUpper equs strupr("{_constName_char}")
+        
+        if "{_constName_char}" === "_"
+            redef _constName_charTypeNew = 4
+        elif strcmp("{_constName_char}", "0") >= 0 && strcmp("{_constName_char}", "9") <= 0
+            redef _constName_charTypeNew = 3
+        elif "{_constName_char}" !== "{_constName_charLower}"
+            redef _constName_charTypeNew = 2
+        elif "{_constName_char}" !== "{_constName_charUpper}"
+            redef _constName_charTypeNew = 1
+        else
+            warn "unexpected char {_constName_char}"
+            redef _constName_charTypeNew = 0
+        endc
+        ;println "{_constName_char} {_constName_charUpper} {_constName_charTypeNew}"
+        
+        ; add underscore prefix/separator
+        if strlen("{_constName}") > 0 && "{_constName_char}" !== "_" && ( \
+            (_constName_charTypeOld != 4 && _constName_charTypeNew == 2) || \
+            (_constName_charTypeOld != 3 && _constName_charTypeNew == 3) || \
+            (_constName_charTypeOld == 3 && _constName_charTypeNew != 3) \
+        )
+            redef _constName equs "{_constName}_"
+        endc
+        redef _constName equs "{_constName}{_constName_charUpper}"
+        redef _constName_charTypeOld = _constName_charTypeNew
+    endr
+    
+    def {_constName} = (@ - .) / 2
+    ;println "{_constName}"
+    purge _constName, _constName_char, _constName_charUpper, _constName_charTypeOld, _constName_charTypeNew
     dw \1
 endm
 

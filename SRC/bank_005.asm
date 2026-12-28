@@ -51,7 +51,7 @@ loadTitleScreen: ;{ 05:408F
     ld [songRequest], a
 
     ; Set game mode to title
-    ld a, _id_gameMode_Title
+    ld a, GAME_MODE_TITLE
     ldh [hGameMode], a
 ret ;}
 
@@ -353,14 +353,14 @@ titleScreenRoutine: ;{ 05:4118
     ld a, RAMG_SRAM_DISABLE
     ld [rRAMG], a
     ; New game
-    ld a, _id_gameMode_newGame
+    ld a, GAME_MODE_NEW_GAME
     ldh [hGameMode], a
     ; If loading from a file, ignore the game mode being set to new game
     ld a, [loadingFromFile]
     and a
         ret z
     ; Load from file
-    ld a, _id_gameMode_loadSave
+    ld a, GAME_MODE_LOAD_SAVE
     ldh [hGameMode], a
 ret
 
@@ -394,10 +394,10 @@ ret
 ;------------------------------------------------------------------------------
 ; Used by title
 titleCursorTable: ; 05:42E1
-    db SPRITE_TITLE_CURSOR_1 ;$02
-    db SPRITE_TITLE_CURSOR_2 ;$03
-    db SPRITE_TITLE_CURSOR_3 ;$04
-    db SPRITE_TITLE_CURSOR_2 ;$03
+    db SPRITE_TITLE_CURSOR_FRAME_1 ;$02
+    db SPRITE_TITLE_CURSOR_FRAME_2 ;$03
+    db SPRITE_TITLE_CURSOR_FRAME_3 ;$04
+    db SPRITE_TITLE_CURSOR_FRAME_2 ;$03
 
 ;------------------------------------------------------------------------------
 ; Screen transitions
@@ -1077,7 +1077,7 @@ prepareCredits: ;{ 05:587F
     xor a
     ld [credits_samusAnimState], a
     ; Move to credits game mode
-    ld a, _id_gameMode_Credits
+    ld a, GAME_MODE_CREDITS
     ldh [hGameMode], a
 ret
 ;}
@@ -1191,24 +1191,24 @@ credits_drawSamus: ;{ 05:5989
 
 ; Functions called by table {
 .run_frameA:
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_1 ;$08
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_FRAME_1 ;$08
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_1 ;$0b
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_FRAME_1 ;$0b
     ldh [hSpriteId], a
     jp drawNonGameSprite_longCall
 
 
 .run_frameB:
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_2 ;$09
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_FRAME_2 ;$09
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_2 ;$0c
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_FRAME_2 ;$0c
     ldh [hSpriteId], a
     jp drawNonGameSprite_longCall
 
 .run_frameC:
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_3 ;$0a
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_FRAME_3 ;$0a
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ; Flip bottom, adjust position
@@ -1217,7 +1217,7 @@ credits_drawSamus: ;{ 05:5989
     ldh a, [hSpriteXPixel]
     dec a
     ldh [hSpriteXPixel], a
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_1 ;$0b
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_FRAME_1 ;$0b
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ; Clear flip
@@ -1226,13 +1226,13 @@ credits_drawSamus: ;{ 05:5989
 ret
 
 .run_frameD:
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_2 ;$09
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_TOP_FRAME_2 ;$09
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ; Flip bottom
     ld a, OAM_XFLIP
     ldh [hSpriteAttr], a
-    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_2 ;$0c
+    ld a, SPRITE_CREDITS_SUITED_RUNNING_BOTTOM_FRAME_2 ;$0c
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ; Clear flip
@@ -1241,22 +1241,22 @@ ret
 ret
 
 .jump_frameA:
-    ld a, SPRITE_CREDITS_SPINJUMP_1 ;$1f
+    ld a, SPRITE_CREDITS_SPIN_JUMP_FRAME_1 ;$1f
     ldh [hSpriteId], a
     jp drawNonGameSprite_longCall
 
 .jump_frameB:
-    ld a, SPRITE_CREDITS_SPINJUMP_2 ;$20
+    ld a, SPRITE_CREDITS_SPIN_JUMP_FRAME_2 ;$20
     ldh [hSpriteId], a
     jp drawNonGameSprite_longCall
 
 .jump_frameC:
-    ld a, SPRITE_CREDITS_SPINJUMP_3 ;$21
+    ld a, SPRITE_CREDITS_SPIN_JUMP_FRAME_3 ;$21
     ldh [hSpriteId], a
     jp drawNonGameSprite_longCall
 
 .jump_frameD:
-    ld a, SPRITE_CREDITS_SPINJUMP_4 ;$22
+    ld a, SPRITE_CREDITS_SPIN_JUMP_FRAME_4 ;$22
     ldh [hSpriteId], a
     jp drawNonGameSprite_longCall
 
@@ -1276,14 +1276,14 @@ ret
     jp drawNonGameSprite_longCall
 
 .suitless_frameA:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_1 ;$0e
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_1 ;$0e
     jr .suitless_common
 
 .suitless_frameB:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_1 ;$0e
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_1 ;$0e
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
-    ld a, SPRITE_CREDITS_SUITLESS_ARM_2 ;$13
+    ld a, SPRITE_CREDITS_SUITLESS_ARM_FRAME_2 ;$13
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ld a, SPRITE_CREDITS_SUITLESS_BOTTOM ;$10
@@ -1291,7 +1291,7 @@ ret
     jp drawNonGameSprite_longCall
 
 .suitless_frameC:
-    ld a, SPRITE_CREDITS_SUITLESS_ARM_3 ;$14
+    ld a, SPRITE_CREDITS_SUITLESS_ARM_FRAME_3 ;$14
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ld a, SPRITE_CREDITS_SUITLESS_BOTTOM ;$10
@@ -1299,35 +1299,32 @@ ret
     jp drawNonGameSprite_longCall
 
 .suitless_frameD:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_2 ;$15
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_2 ;$15
     jr .suitless_common
 
 .suitless_frameE:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_3 ;$16
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_3 ;$16
     jr .suitless_common
 
 .suitless_frameF:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_4 ;$17
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_4 ;$17
     jr .suitless_common
 
 .suitless_frameG:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_5 ;$18
+.hairWaving_frameA:
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_5 ;$18
     jr .suitless_common
 
 .suitless_frameH:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_6 ;$19
-    jr .suitless_common
-
-.hairWaving_frameA:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_5 ;$18
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_6 ;$19
     jr .suitless_common
 
 .hairWaving_frameB:
-    ld a, SPRITE_CREDITS_SUITLESS_HEAD_7 ;$1a
+    ld a, SPRITE_CREDITS_SUITLESS_HEAD_FRAME_7 ;$1a
 .suitless_common:
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
-    ld a, SPRITE_CREDITS_SUITLESS_ARM_1 ;$0f
+    ld a, SPRITE_CREDITS_SUITLESS_ARM_FRAME_1 ;$0f
     ldh [hSpriteId], a
     call drawNonGameSprite_longCall
     ld a, SPRITE_CREDITS_SUITLESS_BOTTOM ;$10

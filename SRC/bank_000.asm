@@ -349,7 +349,7 @@ waitForNextFrame: ;{ 00:031C
         ; Increment in-game timer
         ; Check if ingame
         ldh a, [hGameMode]
-        cp _id_gameMode_Main
+        cp GAME_MODE_MAIN
         jr nz, .endIf
             ; Increment "seconds" (actually 256-frame periods (not saved))
             ld a, [gameTimeSeconds]
@@ -580,7 +580,7 @@ gameMode_LoadA: ;{ 00:03B5
 
     callFar inGame_saveAndLoadEnemySaveFlags
     ; Increment gameMode to gameMode_loadB
-    ld a, _id_gameMode_LoadB
+    ld a, GAME_MODE_LOAD_B
     ldh [hGameMode], a
 ret
 ;}
@@ -653,7 +653,7 @@ gameMode_LoadB: ;{ 00:0464
     ld a, LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC_BG_9800 | LCDC_OBJ_8 | LCDC_OBJ_ON | LCDC_BG_ON
     ldh [rLCDC], a
     ; Increment game mode to main
-    ld a, _id_gameMode_Main
+    ld a, GAME_MODE_MAIN
     ldh [hGameMode], a
 ret
 ;}
@@ -7167,7 +7167,7 @@ tryPausing: ;{ 00:2C79
     ld a, $01
     ld [audioPauseControl], a
     ; Set game mode
-    ld a, _id_gameMode_Paused
+    ld a, GAME_MODE_PAUSED
     ldh [hGameMode], a
 ret ;}
 
@@ -7202,7 +7202,7 @@ gameMode_Paused: ;{ 00:2CED
     ld a, $02
     ld [audioPauseControl], a
     ; Switch game mode
-    ld a, _id_gameMode_Main
+    ld a, GAME_MODE_MAIN
     ldh [hGameMode], a
 ret
 
@@ -7403,7 +7403,7 @@ debugPauseMenu: ;{ 00:2D39
     ; Set common y position and sprite ID
     ld a, $54
     ldh [hSpriteYPixel], a
-    ld a, SPRITE_SAMUS_BOMB_2
+    ld a, SPRITE_SAMUS_BOMB_FRAME_2
     ldh [hSpriteId], a
     ; Draw item icons
     ld a, $34
@@ -7467,7 +7467,7 @@ debugPauseMenu: ;{ 00:2D39
         ret nz
         
 .save:
-    ld a, _id_gameMode_saveGame
+    ld a, GAME_MODE_SAVE_GAME
     ldh [hGameMode], a
 ret ;}
 
@@ -8686,7 +8686,7 @@ killSamus: ;{ 00:2FA2
     ld [deathAnimTimer], a
     ld a, $01
     ld [deathFlag], a
-    ld a, _id_gameMode_dying
+    ld a, GAME_MODE_DYING
     ldh [hGameMode], a
 ret ;}
 
@@ -8727,7 +8727,7 @@ VBlank_deathSequence: ;{ 00:2FE1
             ; Officially dead
             ld a, $ff
             ld [deathFlag], a
-            ld a, _id_gameMode_dead
+            ld a, GAME_MODE_DEAD
             ldh [hGameMode], a
     .endIf:
 
@@ -8818,7 +8818,7 @@ gameMode_dead: ;{ 00:36B0
     ; Set timer for Game Over screen
     ld a, $ff
     ld [countdownTimerLow], a
-    ld a, _id_gameMode_gameOver
+    ld a, GAME_MODE_GAME_OVER
     ldh [hGameMode], a
 ret
 
@@ -9190,7 +9190,7 @@ pickup_missileRefill: ;{
         ld a, $08
         ld [songInterruptionRequest], a
         ; Set game mode to prep credits
-        ld a, _id_gameMode_prepareCredits
+        ld a, GAME_MODE_PREPARE_CREDITS
         ldh [hGameMode], a
         ret
     .else:

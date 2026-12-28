@@ -9,7 +9,7 @@ sprite_titleFile3:
     db   0, 54, $FD, $80
     db METASPRITE_END
 
-sprite_creditsSuitedRunningTop_frameA:
+sprite_creditsSuitedRunningTop_frame1:
     db -24,-20, $00, $80
     db -24,-12, $01, $80
     db -24, -4, $02, $80
@@ -27,7 +27,7 @@ sprite_creditsSuitedRunningTop_frameA:
     db  -8, 12, $0E, $80
     db   0, 12, $12, $80
     db METASPRITE_END
-sprite_creditsSuitedRunningTop_frameB:
+sprite_creditsSuitedRunningTop_frame2:
     db -24,-20, $1A, $80
     db -24,-12, $1B, $80
     db -24, -4, $1C, $80
@@ -49,7 +49,7 @@ sprite_creditsSuitedRunningTop_frameB:
     db   0,  4, $2C, $80
     db   0, 12, $2D, $80
     db METASPRITE_END
-sprite_creditsSuitedRunningTop_frameC:
+sprite_creditsSuitedRunningTop_frame3:
     db -24,-20, $35, $80
     db -24,-12, $36, $80
     db -24, -4, $37, $80
@@ -123,20 +123,17 @@ sprite_titleClear:
     db   0, 24, $F9, $00
     db   0, 32, $FA, $00
     db METASPRITE_END
-sprite_titleCursor_frameA:
+sprite_titleCursor_frame1:
     db   0,  0, $ED, $00
     db METASPRITE_END
-sprite_titleCursor_frameB:
+sprite_titleCursor_frame2:
     db   0,  0, $EE, $00
     db METASPRITE_END
-sprite_titleCursor_frameC:
+sprite_titleCursor_frame3:
     db   0,  0, $EF, $00
     db METASPRITE_END
-sprite_titleCursor_frameUnused:
-    db   0,  0, $F0, $00
-    db METASPRITE_END
 
-sprite_creditsSuitedRunningBottom_frameA:
+sprite_creditsSuitedRunningBottom_frame1:
     db   0,-12, $0F, $80
     db   0, -4, $10, $80
     db   0,  4, $11, $80
@@ -148,7 +145,7 @@ sprite_creditsSuitedRunningBottom_frameA:
     db  32,  0, $18, $80
     db  40, -1, $19, $80
     db METASPRITE_END
-sprite_creditsSuitedRunningBottom_frameB:
+sprite_creditsSuitedRunningBottom_frame2:
     db   8,-12, $2E, $80
     db   8, -4, $2F, $80
     db   8,  4, $30, $80
@@ -157,7 +154,7 @@ sprite_creditsSuitedRunningBottom_frameB:
     db  24, -1, $33, $80
     db  32, -1, $34, $80
     db METASPRITE_END
-sprite_creditsSpinJump_frameA:
+sprite_creditsSpinJump_frame1:
     db -16,-16, $45, $80
     db -16, -8, $46, $80
     db -16,  0, $46, $A0
@@ -175,7 +172,7 @@ sprite_creditsSpinJump_frameA:
     db   8,  0, $4C, $A0
     db   8,  8, $4B, $A0
     db METASPRITE_END
-sprite_creditsSpinJump_frameB:
+sprite_creditsSpinJump_frame2:
     db -16,-16, $4D, $80
     db -16, -8, $4E, $80
     db -16,  0, $4E, $A0
@@ -193,7 +190,7 @@ sprite_creditsSpinJump_frameB:
     db   8,  0, $4C, $A0
     db   8,  8, $4B, $A0
     db METASPRITE_END
-sprite_creditsSpinJump_frameC:
+sprite_creditsSpinJump_frame3:
     db -16,-16, $4B, $C0
     db -16, -8, $4C, $C0
     db -16,  0, $4C, $E0
@@ -211,7 +208,7 @@ sprite_creditsSpinJump_frameC:
     db   8,  0, $46, $E0
     db   8,  8, $45, $E0
     db METASPRITE_END
-sprite_creditsSpinJump_frameD:
+sprite_creditsSpinJump_frame4:
     db -16,-16, $4B, $C0
     db -16, -8, $4C, $C0
     db -16,  0, $4C, $E0
@@ -229,13 +226,13 @@ sprite_creditsSpinJump_frameD:
     db   8,  0, $4C, $A0
     db   8,  8, $4B, $A0
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameA:
+sprite_creditsSuitlessHead_frame1:
     db -32, -8, $AA, $80
     db -32,  0, $AB, $80
     db -24, -8, $AC, $80
     db -24,  0, $AD, $80
     db METASPRITE_END
-sprite_creditsSuitlessArm_frameA:
+sprite_creditsSuitlessArm_frame1:
     db -16,-16, $AE, $80
     db -16, -8, $AF, $80
     db  -8,-16, $B2, $80
@@ -327,14 +324,14 @@ sprite_creditsSuitedKneeling:
     db  40, -4, $8D, $80
     db  40,  4, $8E, $80
     db METASPRITE_END
-sprite_creditsSuitlessArm_frameB:
+sprite_creditsSuitlessArm_frame2:
     db -16,-24, $C7, $80
     db -16,-16, $C8, $80
     db -16, -8, $C9, $80
     db  -8,-16, $CA, $80
     db  -8, -8, $CB, $80
     db METASPRITE_END
-sprite_creditsSuitlessArm_frameC:
+sprite_creditsSuitlessArm_frame3:
     db -32,-16, $CC, $80
     db -32, -8, $CD, $80
     db -32,  0, $AB, $80
@@ -345,19 +342,19 @@ sprite_creditsSuitlessArm_frameC:
     db -16, -8, $D1, $80
     db  -8, -8, $D2, $80
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameB:
+sprite_creditsSuitlessHead_frame2:
     db -32, -8, $E3, $80
     db -32,  0, $E4, $80
     db -24, -8, $E5, $80
     db -24,  0, $E6, $80
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameC:
+sprite_creditsSuitlessHead_frame3:
     db -32, -8, $E7, $80
     db -32,  0, $E8, $80
     db -24, -8, $E9, $80
     db -24,  0, $EA, $80
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameD:
+sprite_creditsSuitlessHead_frame4:
     db -32,-16, $D4, $80
     db -32, -8, $D5, $80
     db -32,  0, $D6, $80
@@ -365,20 +362,20 @@ sprite_creditsSuitlessHead_frameD:
     db -24, -8, $D8, $80
     db -24,  0, $D9, $80
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameE:
+sprite_creditsSuitlessHead_frame5:
     db -32, -8, $DA, $80
     db -32,  0, $DB, $80
     db -24,-16, $DC, $80
     db -24, -8, $DD, $80
     db -24,  0, $DE, $80
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameF:
+sprite_creditsSuitlessHead_frame6:
     db -32, -8, $DF, $80
     db -32,  0, $E0, $80
     db -24, -8, $E1, $80
     db -24,  0, $E2, $80
     db METASPRITE_END
-sprite_creditsSuitlessHead_frameG:
+sprite_creditsSuitlessHead_frame7:
     db -32, -8, $DA, $80
     db -32,  0, $DB, $80
     db -24,-16, $EB, $80
@@ -391,23 +388,4 @@ sprite_creditsStarSmall:
     db METASPRITE_END
 sprite_creditsStarLarge:
     db  -4, -4, $EF, $80
-    db METASPRITE_END
-
-sprite_creditsUnusedThe:
-    db  -8,-16, $F0, $80
-    db  -8, -8, $F1, $80
-    db  -8,  0, $F2, $80
-    db   0,-16, $F6, $80
-    db   0, -8, $F7, $80
-    db   0,  0, $F8, $80
-    db   0,  8, $F9, $80
-    db METASPRITE_END
-sprite_creditsUnusedEnd:
-    db  -8,-16, $F3, $80
-    db  -8, -8, $F4, $80
-    db  -8,  8, $F5, $80
-    db   0,-16, $FA, $80
-    db   0, -8, $FB, $80
-    db   0,  0, $FC, $80
-    db   0,  8, $FD, $80
     db METASPRITE_END

@@ -27,18 +27,6 @@ sprite_samusSavePressStart: ; "PRESS START"
     db   0, 72, $D1, $00
     db   0, 80, $D3, $00
     db METASPRITE_END
-sprite_samusUnknownMessage: ; Unknown. Possibly a message (like the two sprites above), but doesn't appear to match any obvious character mapping
-    db   0,  0, $ED, $00
-    db   0,  8, $EE, $00
-    db   0, 16, $EF, $00
-    db   0, 24, $F5, $00
-    db   0, 32, $F5, $00
-    db   0, 48, $F7, $00
-    db   0, 56, $F8, $00
-    db   0, 64, $F9, $00
-    db   0, 72, $FA, $00
-    db   0, 80, $FB, $00
-    db METASPRITE_END
 
 sprite_samusBeam:
     db  -4, -4, $7E, $00

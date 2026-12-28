@@ -137,7 +137,7 @@ VBlank_updateStatusBar: ;{ 01:493E
 ; Draw Metroid counter in corner {
     ; Check if paused
     ldh a, [hGameMode]
-    cp _id_gameMode_Paused
+    cp GAME_MODE_PAUSED
     jr z, .else_C
         ld a, [metroidCountShuffleTimer]
         and a
@@ -428,7 +428,7 @@ drawHudMetroid:: ;{ 01:4B2C
     ldh a, [hFrameCounter]
     and $10
     swap a
-    add SPRITE_SAMUS_HUD_METROID_1
+    add SPRITE_SAMUS_HUD_METROID_FRAME_1
     ldh [hSpriteId], a
     ; Draw the sprite
     ;jp drawSamusSprite
@@ -599,14 +599,14 @@ drawSamus_spider: ;{ 01:4C6B - $0B-$0E: Spider Ball
 jp drawSamus_common
 
 .spiderTable: ; 02:4C8C
-    db SPRITE_SAMUS_SPIDER_LEFT_1
-    db SPRITE_SAMUS_SPIDER_RIGHT_1
-    db SPRITE_SAMUS_SPIDER_LEFT_2
-    db SPRITE_SAMUS_SPIDER_RIGHT_2
-    db SPRITE_SAMUS_SPIDER_LEFT_3
-    db SPRITE_SAMUS_SPIDER_RIGHT_3
-    db SPRITE_SAMUS_SPIDER_LEFT_4
-    db SPRITE_SAMUS_SPIDER_RIGHT_4
+    db SPRITE_SAMUS_SPIDER_LEFT_FRAME_1
+    db SPRITE_SAMUS_SPIDER_RIGHT_FRAME_1
+    db SPRITE_SAMUS_SPIDER_LEFT_FRAME_2
+    db SPRITE_SAMUS_SPIDER_RIGHT_FRAME_2
+    db SPRITE_SAMUS_SPIDER_LEFT_FRAME_3
+    db SPRITE_SAMUS_SPIDER_RIGHT_FRAME_3
+    db SPRITE_SAMUS_SPIDER_LEFT_FRAME_4
+    db SPRITE_SAMUS_SPIDER_RIGHT_FRAME_4
 ;}
 
 drawSamus_morph: ;{ 01:4C94 - Morph poses
@@ -629,23 +629,23 @@ drawSamus_morph: ;{ 01:4C94 - Morph poses
 jp drawSamus_common
 
 .morphTable: ; 01:4CB5
-    db SPRITE_SAMUS_MORPH_LEFT_1
-    db SPRITE_SAMUS_MORPH_RIGHT_1
-    db SPRITE_SAMUS_MORPH_LEFT_2
-    db SPRITE_SAMUS_MORPH_RIGHT_2
-    db SPRITE_SAMUS_MORPH_LEFT_3
-    db SPRITE_SAMUS_MORPH_RIGHT_3
-    db SPRITE_SAMUS_MORPH_LEFT_4
-    db SPRITE_SAMUS_MORPH_RIGHT_4
+    db SPRITE_SAMUS_MORPH_LEFT_FRAME_1
+    db SPRITE_SAMUS_MORPH_RIGHT_FRAME_1
+    db SPRITE_SAMUS_MORPH_LEFT_FRAME_2
+    db SPRITE_SAMUS_MORPH_RIGHT_FRAME_2
+    db SPRITE_SAMUS_MORPH_LEFT_FRAME_3
+    db SPRITE_SAMUS_MORPH_RIGHT_FRAME_3
+    db SPRITE_SAMUS_MORPH_LEFT_FRAME_4
+    db SPRITE_SAMUS_MORPH_RIGHT_FRAME_4
 ;}
 
 drawSamus_jumpStart: ;{ 01:4CCC - $09, $0A: Jump Start
-    ld a, SPRITE_SAMUS_RUN_RIGHT_1 ; Right
+    ld a, SPRITE_SAMUS_RUN_RIGHT_FRAME_1 ; Right
     ldh [hSpriteId], a
     ld a, [samusFacingDirection]
     and a
         jp nz, drawSamus_common
-    ld a, SPRITE_SAMUS_RUN_LEFT_1 ; Left
+    ld a, SPRITE_SAMUS_RUN_LEFT_FRAME_1 ; Left
     ldh [hSpriteId], a
 jp drawSamus_common ;}
 
@@ -716,14 +716,14 @@ drawSamus_spinJump: ;{ 01:4CEE - $02: Spin jump
 ; Spin tables
 .spinTable: ; 01:4D2B
     ; Right
-    db SPRITE_SAMUS_JUMP_LEFT_1
-    db SPRITE_SAMUS_JUMP_RIGHT_1
-    db SPRITE_SAMUS_JUMP_LEFT_2
-    db SPRITE_SAMUS_JUMP_RIGHT_2
-    db SPRITE_SAMUS_JUMP_LEFT_3
-    db SPRITE_SAMUS_JUMP_RIGHT_3
-    db SPRITE_SAMUS_JUMP_LEFT_4
-    db SPRITE_SAMUS_JUMP_RIGHT_4
+    db SPRITE_SAMUS_JUMP_LEFT_FRAME_1
+    db SPRITE_SAMUS_JUMP_RIGHT_FRAME_1
+    db SPRITE_SAMUS_JUMP_LEFT_FRAME_2
+    db SPRITE_SAMUS_JUMP_RIGHT_FRAME_2
+    db SPRITE_SAMUS_JUMP_LEFT_FRAME_3
+    db SPRITE_SAMUS_JUMP_RIGHT_FRAME_3
+    db SPRITE_SAMUS_JUMP_LEFT_FRAME_4
+    db SPRITE_SAMUS_JUMP_RIGHT_FRAME_4
 ;}
 
 drawSamus_faceScreen: ;{ 00:4D33 - $13-$17: Facing the screen
@@ -837,26 +837,26 @@ jp drawSamus_common
 
 ; The fourth frame in these tables is just padding
 .runningTableNormal: ; 01:4DC7 - Normal
-    db SPRITE_SAMUS_RUN_LEFT_1
-    db SPRITE_SAMUS_RUN_RIGHT_1
-    db SPRITE_SAMUS_RUN_LEFT_2
-    db SPRITE_SAMUS_RUN_RIGHT_2
-    db SPRITE_SAMUS_RUN_LEFT_3
-    db SPRITE_SAMUS_RUN_RIGHT_3
+    db SPRITE_SAMUS_RUN_LEFT_FRAME_1
+    db SPRITE_SAMUS_RUN_RIGHT_FRAME_1
+    db SPRITE_SAMUS_RUN_LEFT_FRAME_2
+    db SPRITE_SAMUS_RUN_RIGHT_FRAME_2
+    db SPRITE_SAMUS_RUN_LEFT_FRAME_3
+    db SPRITE_SAMUS_RUN_RIGHT_FRAME_3
 .runningTableShooting: ; 01:4DCF - Firing forwards
-    db SPRITE_SAMUS_RUN_LEFT_SHOOTING_1
-    db SPRITE_SAMUS_RUN_RIGHT_SHOOTING_1
-    db SPRITE_SAMUS_RUN_LEFT_SHOOTING_2
-    db SPRITE_SAMUS_RUN_RIGHT_SHOOTING_2
-    db SPRITE_SAMUS_RUN_LEFT_SHOOTING_3
-    db SPRITE_SAMUS_RUN_RIGHT_SHOOTING_3
+    db SPRITE_SAMUS_RUN_LEFT_SHOOTING_FRAME_1
+    db SPRITE_SAMUS_RUN_RIGHT_SHOOTING_FRAME_1
+    db SPRITE_SAMUS_RUN_LEFT_SHOOTING_FRAME_2
+    db SPRITE_SAMUS_RUN_RIGHT_SHOOTING_FRAME_2
+    db SPRITE_SAMUS_RUN_LEFT_SHOOTING_FRAME_3
+    db SPRITE_SAMUS_RUN_RIGHT_SHOOTING_FRAME_3
 .runningTableAimingUp: ; 01:4DD7 - Aiming up
-    db SPRITE_SAMUS_RUN_LEFT_AIM_UP_1
-    db SPRITE_SAMUS_RUN_RIGHT_AIM_UP_1
-    db SPRITE_SAMUS_RUN_LEFT_AIM_UP_2
-    db SPRITE_SAMUS_RUN_RIGHT_AIM_UP_2
-    db SPRITE_SAMUS_RUN_LEFT_AIM_UP_3
-    db SPRITE_SAMUS_RUN_RIGHT_AIM_UP_3
+    db SPRITE_SAMUS_RUN_LEFT_AIM_UP_FRAME_1
+    db SPRITE_SAMUS_RUN_RIGHT_AIM_UP_FRAME_1
+    db SPRITE_SAMUS_RUN_LEFT_AIM_UP_FRAME_2
+    db SPRITE_SAMUS_RUN_RIGHT_AIM_UP_FRAME_2
+    db SPRITE_SAMUS_RUN_LEFT_AIM_UP_FRAME_3
+    db SPRITE_SAMUS_RUN_RIGHT_AIM_UP_FRAME_3
 ;}
 
 ; All the above drawSamus procedures jump here
@@ -929,7 +929,7 @@ createNewSave: ;{ 01:4E1C
     jr nz, .loadLoop
     
     ; Set game mode
-    ld a, _id_gameMode_LoadA
+    ld a, GAME_MODE_LOAD_A
     ldh [hGameMode], a
 ret ;}
 
@@ -970,7 +970,7 @@ loadSaveFile: ;{ 01:4E33
     ; Load the save flags for enemies
     call loadEnemySaveFlags_longJump ; Indirect call to 01:7AB9 (in this same bank!)
     
-    ld a, _id_gameMode_LoadA
+    ld a, GAME_MODE_LOAD_A
     ldh [hGameMode], a
 ret ;}
 
@@ -2130,7 +2130,7 @@ drawBombs: ;{ 01:540E
                         and $08
                         sla a
                         swap a
-                        add SPRITE_SAMUS_BOMB_1
+                        add SPRITE_SAMUS_BOMB_FRAME_1
                         ldh [hSpriteId], a
                         ; Draw sprite
                         call drawSamusSprite
@@ -2149,7 +2149,7 @@ drawBombs: ;{ 01:540E
                             ; SpriteId = Timer/2 + $31
                             ld a, c
                             srl a
-                            add SPRITE_SAMUS_BOMB_EXPLOSION_4
+                            add SPRITE_SAMUS_BOMB_EXPLOSION_FRAME_4
                             ldh [hSpriteId], a
                             ; Draw sprite
                             call drawSamusSprite
@@ -2166,7 +2166,7 @@ drawBombs: ;{ 01:540E
                             ; SpriteId = Timer/2 + $31
                             ld a, c
                             srl a
-                            add SPRITE_SAMUS_BOMB_EXPLOSION_4
+                            add SPRITE_SAMUS_BOMB_EXPLOSION_FRAME_4
                             ldh [hSpriteId], a
                             ; Draw sprite
                             call drawSamusSprite
@@ -2805,7 +2805,7 @@ miscIngameTasks: ;{ 01:57F2
                 cp PAD_START
                 jr nz, .endIf_E
                     ; Save!
-                    ld a, _id_gameMode_saveGame
+                    ld a, GAME_MODE_SAVE_GAME
                     ldh [hGameMode], a
                     ; Let the "Completed" message show
                     ld a, $ff
@@ -4046,7 +4046,7 @@ saveFileToSRAM: ;{ 01:7ADF
     ld [sfxRequest_square1], a
     
     ; Turn game mode back to main
-    ld a, _id_gameMode_Main
+    ld a, GAME_MODE_MAIN
     ldh [hGameMode], a
 ret ;}
 
