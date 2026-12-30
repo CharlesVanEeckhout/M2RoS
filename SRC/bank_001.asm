@@ -440,10 +440,10 @@ drawSamusSprite: ;{ 01:4B62
     switchBank samusSpritePointerTable
     
     ; Index into sprite pointer table
+    ld hl, samusSpritePointerTable
     ldh a, [hSpriteId]
     ld d, $00
     ld e, a
-    ld hl, samusSpritePointerTable
     add hl, de
     add hl, de
     ; Load pointer from table
@@ -454,9 +454,9 @@ drawSamusSprite: ;{ 01:4B62
     ; Prep HL
     ld h, HIGH(wram_oamBuffer) ; $C0
     ldh a, [hOamBufferIndex]
+    ld l, a
     
     ; Store x and y offsets of sprite in B and C
-    ld l, a
     ldh a, [hSpriteYPixel]
     ld b, a
     ldh a, [hSpriteXPixel]
@@ -467,7 +467,7 @@ drawSamusSprite: ;{ 01:4B62
         ; Load y coordinate
         ld a, [de]
         cp METASPRITE_END ; Exit if at the end of the sprite
-            jr z, .exit
+            ret z
         add b
         ld [hl+], a
         
@@ -508,35 +508,30 @@ drawSamusSprite: ;{ 01:4B62
         ldh [hOamBufferIndex], a
         inc de
     jr .spriteLoop
-    .exit:
-ret ;}
+;}
 
 ; Draw Samus function and sub-routines {
 
 ; Function has two entry points (one ignores invulnerability frame blinking)
 drawSamus: ;{ 01:4BD9 Draw Samus
 ; Entry point 1
+    ; Check if touching acid
+    ld a, [acidContactFlag]
+    and a
+        jr nz, .flashing
+
     ; Check if damage frames are active
     ld a, [samusInvulnerableTimer]
     and a
     jr z, .endIf_A
         dec a
         ld [samusInvulnerableTimer], a
+    .flashing:
         ; 4 frames on, 4 frames off
         ldh a, [hFrameCounter]
         bit 2, a
             ret z
     .endIf_A:
-    
-    ; Check if touching acid
-    ld a, [acidContactFlag]
-    and a
-    jr z, .endIf_B
-        ; 4 frames on, 4 frames off
-        ldh a, [hFrameCounter]
-        bit 2, a
-            ret z
-    .endIf_B:
 
 .ignoreDamageFrames: ; 01:4BF3 - Entry point 2
     ld a, [samusPose]
@@ -921,12 +916,7 @@ createNewSave: ;{ 01:4E1C
     ld hl, initialSaveFile
     ld de, saveBuffer
     ld b, $26
-    .loadLoop:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loadLoop
+    call copyData.small
     
     ; Set game mode
     ld a, GAME_MODE_LOAD_A
@@ -956,12 +946,7 @@ loadSaveFile: ;{ 01:4E33
     ; Copy save file to save buffer
     ld de, saveBuffer
     ld b, $26
-    .loadLoop:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loadLoop
+    call copyData.small
 
     ; Disable SRAM
     ld a, RAMG_SRAM_DISABLE
@@ -2957,10 +2942,10 @@ drawEnemySprite: ;{ 01:5A3F
     call drawEnemySprite_getInfo
     
     ; Index into enemySpritePointerTable
+    ld hl, enemySpritePointerTable ;$5ab1
     ld a, [drawEnemy_sprite]
     ld d, $00
     ld e, a
-    ld hl, enemySpritePointerTable ;$5ab1
     add hl, de
     add hl, de
     ; Load sprite pointer to DE
@@ -2982,7 +2967,7 @@ drawEnemySprite: ;{ 01:5A3F
         ; Exit if at the end of the metasprite
         ld a, [de]
         cp METASPRITE_END
-            jr z, .exit
+            ret z
         
     ; Load sprite Y position
         ; Check if vertically flipped
@@ -3034,9 +3019,7 @@ drawEnemySprite: ;{ 01:5A3F
         ; Iterate to next sprite
         inc de
     jr .spriteLoop
-
-    .exit:
-ret ;}
+;}
 
 ; Get base information for enemy sprite to render
 drawEnemySprite_getInfo: ;{ 01:5A9A
@@ -3817,14 +3800,14 @@ saveEnemyFlagsToSRAM: ;{ 01:7A6C
     ld b, $40
     .bufferLoop:
         ld a, [de]
-        cp $02 ; Save $02 as $02 (Permanently dead)
+        cp enemySpawnFlag_02 ; Save $02 as $02 (Permanently dead)
             jr z, .saveAsIs
-        cp $fe ; Save $FE as $FE (Seen before)
+        cp enemySpawnFlag_fe ; Save $FE as $FE (Seen before)
             jr z, .saveAsIs
-        cp $04 ; Ignore everything else besides $04
+        cp enemySpawnFlag_04 ; Ignore everything else besides $04
             jr nz, .ignore
         ; Save $04 as $FE
-        ld a, $fe
+        ld a, enemySpawnFlag_fe
         .saveAsIs:
             ld [hl], a
         .ignore:
@@ -3854,16 +3837,7 @@ saveEnemyFlagsToSRAM: ;{ 01:7A6C
     ld hl, saveBuf_enemySpawnFlags
     
     ld bc, $40*7 ; $01C0
-    .saveLoop:
-        ; Copy save buffer to SRAM
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        ; Decrement loop counter, exit loop if zero
-        dec bc
-        ld a, b
-        or c
-    jr nz, .saveLoop
+    call copyData
 
     ; Disable SRAM
     xor a
@@ -3892,16 +3866,7 @@ loadEnemySaveFlags: ;{ 01:7AB9
     add h
     ld h, a
     
-    .loadLoop:
-        ; Copy SRAM to save buffer
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        ; Decrement loop counter, exit loop if zero
-        dec bc
-        ld a, b
-        or c
-    jr nz, .loadLoop
+    call copyData
     
     ; Disable SRAM
     ld a, RAMG_SRAM_DISABLE
@@ -3930,12 +3895,7 @@ saveFileToSRAM: ;{ 01:7ADF
     ; Set loop counter
     ld b, $08
     
-    .loop_A:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loop_A
+    call copyData.small
     
 ; Save the save data
     ; Get destination address
@@ -4039,9 +3999,6 @@ saveFileToSRAM: ;{ 01:7ADF
     call saveEnemyFlagsToSRAM
     
     ; Play save sound effect
-    ld a, sfx_square1_saved
-    ld [sfxRequest_square1], a
-    ; But why write to this twice?
     ld a, sfx_square1_saved
     ld [sfxRequest_square1], a
     

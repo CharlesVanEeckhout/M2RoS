@@ -211,7 +211,6 @@ mainGameLoop: ;{ 00:02CD
     call z, main_readInput
     ; Do important stuff
     call main_handleGameMode
-    callFar handleAudio
     call executeDoorScript
     call waitForNextFrame
 jr mainGameLoop
@@ -333,6 +332,8 @@ reti
 
 ; Called when frame is done
 waitForNextFrame: ;{ 00:031C
+waitOneFrame: ;{ 00:2C5E
+    callFar handleAudio
     halt
 
     .vBlankNotDone:
@@ -344,7 +345,6 @@ waitForNextFrame: ;{ 00:031C
     ldh a, [hFrameCounter]
     inc a
     ldh [hFrameCounter], a
-    and a
     jr nz, .endIf
         ; Increment in-game timer
         ; Check if ingame
@@ -381,34 +381,13 @@ waitForNextFrame: ;{ 00:031C
                         ld [gameTimeHours], a
     .endIf:
     
-    xor a
-    ldh [hVBlankDoneFlag], a
-    ldh [hOamBufferIndex], a
-ret
-;}
-
-; lag frame
-waitOneFrame: ;{ 00:2C5E
-    ; Handle audio
-    push hl
-    callFar handleAudio
-    pop hl
-    halt
-    ; Wait for VBlank to finish
-    .vBlankNotDone:
-        ldh a, [hVBlankDoneFlag]
-        and a
-    jr z, .vBlankNotDone
-    ; Increment frame counter
-    ldh a, [hFrameCounter]
-    inc a
-    ldh [hFrameCounter], a
     ; Clear VBlank flag
     xor a
     ldh [hVBlankDoneFlag], a
-    ; Reset OAM buffer index
+    ; Reset OAM buffer index (safety to remember OAMClear)
     ldh [hOamBufferIndex], a
-ret ;}
+ret
+;}
 
 OAMClear:
     xor a
@@ -432,6 +411,18 @@ OAMClear:
         ld [hl+], a
         dec b
     jr nz, .clearLoop
+initSfx_square1_nothing:
+initSfx_square1_11:
+playbackSfx_square1_nothing:
+playbackSfx_square1_11:
+initSfx_square2_nothing:
+initSfx_square2_1:
+initSfx_square2_2:
+playbackSfx_square2_nothing:
+playbackSfx_square2_1:
+playbackSfx_square2_2:
+initSfx_noise_nothing:
+playbackSfx_noise_nothing:
 ret
 
 ; Clears both the BG and window tilemaps
@@ -5971,8 +5962,8 @@ executeDoorScript: ;{ 00:239C
         ; Clear sprites
         push hl
             call OAMClear
+            call waitOneFrame
         pop hl
-        call waitOneFrame
         ; Update OAM
         call OAM_DMA
         ; Prep queen fight (reads lower nybble of token and 8 more bytes)
@@ -6277,7 +6268,9 @@ executeDoorScript: ;{ 00:239C
 
 .nextToken:
     ; Wait a frame before reading another token
+    push hl
     call waitOneFrame
+    pop hl
     jp .readOneToken ;}
 
 .endDoorScript:
@@ -8760,18 +8753,17 @@ gameMode_dying: ;{ 00:2F86
     ; Do some things, only during the queen fight
     ld a, [queen_roomFlag]
     cp $11
-    jr nz, .endIf
-        call drawSamus_longJump ; Draw Samus
-        call drawHudMetroid_longJump
-        callFar queenHandler
-        call OAMClear.unused
-    .endIf:
-ret ;}
+    ret nz
+
+    call drawSamus_longJump ; Draw Samus
+    call drawHudMetroid_longJump
+    callFar queenHandler
+    jp OAMClear.unused
+;}
 
 gameMode_dead: ;{ 00:36B0
     ; Wait until the death sound ends
     .loopWaitSilence:
-        callFar handleAudio
         call waitForNextFrame
         ld a, [sfxPlaying_noise]
         cp $0b
@@ -8796,14 +8788,8 @@ gameMode_dead: ;{ 00:36B0
     ; Load game over text ($80-terminated)
     ld hl, gameOverText
     ld de, $9800 + (8*$20) + $6 ; Tilemap address for text
-    .loadTextLoop:
-        ld a, [hl+]
-        cp $80
-            jr z, .exitLoop
-        ld [de], a
-        inc de
-    jr .loadTextLoop
-    .exitLoop:
+    ld b, $09
+    call copyData.small
     
     ; Reset scroll
     xor a
@@ -8823,13 +8809,11 @@ gameMode_dead: ;{ 00:36B0
 ret
 
 gameOverText: ; 00:3711 - "GAME OVER"
-    db $56, $50, $5c, $54, $ff, $5e, $65, $54, $61, $80
+    db $56, $50, $5c, $54, $ff, $5e, $65, $54, $61
 ;}
 
 ; Reboot game if a certain amount of time has elapsed, or if start is pressed
 gameMode_gameOver: ;{ 00:371B
-    callFar handleAudio
-    call waitForNextFrame
     ; Reboot once timer expires
     ld a, [countdownTimerLow]
     and a
@@ -9247,7 +9231,6 @@ handleItemPickup_end: ;{ 00:3A01
             call drawSamus_longJump
             call drawHudMetroid_longJump
             callFar enemyHandler
-            callFar handleAudio
             call OAMClear.unused
             ; Show window if a major item
             ld a, [itemCollected_copy]
@@ -9297,7 +9280,6 @@ handleItemPickup_end: ;{ 00:3A01
         call drawHudMetroid_longJump
         call collision_samusEnemies.standard
         callFar enemyHandler
-        callFar handleAudio
         call OAMClear.unused
         call waitForNextFrame
         ; Wait until the item deletes itself

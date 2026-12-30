@@ -709,7 +709,7 @@ sfxPlaying_square1: ds 1 ; $CEC1 - Tone/sweep channel sound effect playing
     def sfx_square1_saved                    equ $1C ; Saved
     def sfx_square1_variaSuitTransformation  equ $1D ; Varia suit transformation
     def sfx_square1_unpaused                 equ $1E ; Unpaused
-    def sfx_square1_2D                       equ $2D ; Set in $2:79A8 (might be a hack to use 0Fh's sound effect playing routine by overflowing jump table in bank 4)
+    def sfx_square1_count                    equ $1F
 ; }
 
 sfxTimer_square1: ds 1 ; $CEC3 - Tone/sweep channel sound effect timer
@@ -734,6 +734,7 @@ sfxPlaying_square2: ds 1 ; $CEC8 - Tone channel sound effect playing
     def sfx_square2_babyMetroidCry           equ 5 ; Baby Metroid cry
     def sfx_square2_metroidQueenHurtCry      equ 6 ; Metroid Queen hurt cry
     def sfx_square2_automFlamethrower        equ 7 ; Autom flamethrower
+    def sfx_square2_count                    equ 8
 ; }
 
 sfxTimer_square2: ds 1 ; $CECA - Tone channel sound effect timer
@@ -777,6 +778,7 @@ sfxPlaying_noise: ds 1 ; $CED6 - Noise channel sound effect playing
     def sfx_noise_autrackRises             equ $18 ; Autrack rises
     def sfx_noise_19                       equ $19 ; Unused
     def sfx_noise_autoadJump               equ $1A ; Autoad jump
+    def sfx_noise_count                    equ $1B
 ; }
 sfxTimer_noise: ds 1 ; $CED8 - Noise channel sound effect timer
 ;    }

@@ -693,14 +693,14 @@ enemy_deleteSelf: ;{ 03:6AE7
         ; If 5, set to 4
         ; Do this so their projectile-firing status is not saved
         ld a, [hl]
-        cp $03 ; Has a child object
+        cp enemySpawnFlag_03 ; Has a child object
         jr z, .else_C
-            cp $05 ; Has been seen before and has a child object
+            cp enemySpawnFlag_05 ; Has been seen before and has a child object
                 jr nz, .endIf_A
-            ld a, $04 ; Has been seen before
+            ld a, enemySpawnFlag_04 ; Has been seen before
             jr .endIf_C
         .else_C:
-            ld a, $01 ; Active
+            ld a, enemySpawnFlag_01 ; Active
         .endIf_C:
         ld [hl+], a
         
@@ -1739,12 +1739,7 @@ queen_writeOam: ;{ 03:7140
         
         ; Load a pair of sprites to the OAM buffer
         ld b, $08
-        .loop_B:
-            ld a, [hl+]
-            ld [de], a
-            inc de
-            dec b
-        jr nz, .loop_B
+        call copyData.small
         
         ; Decrement loop counter
         dec c
@@ -1754,12 +1749,7 @@ queen_writeOam: ;{ 03:7140
     ; Copy the wall segments
     ld hl, queen_wallOAM ; $C338
     ld b, $0C*4 ;$30
-    .loop_C:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loop_C
+    call copyData.small
     
     ; Update the OAM index
     ld a, e

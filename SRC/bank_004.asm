@@ -424,7 +424,7 @@ handleChannelSoundEffect_square1:
     cp $ff
         jp z, clearChannelSoundEffect_square1
 
-    cp $1f
+    cp sfx_square1_count
         jr nc, .endif_sfxRequested
 
     ld a, [sfxPlaying_square1]
@@ -435,7 +435,7 @@ handleChannelSoundEffect_square1:
         jr z, .endif_sfxRequested
 
         ld a, [sfxRequest_square1]
-        ld hl, square1Sfx_initPointers
+        ld hl, initSfxPointers_square1
         jr handleChannelSoundEffect_square2.jumpToPointerFromTable
     .endif_sfxRequested:
 
@@ -444,9 +444,9 @@ handleChannelSoundEffect_square1:
     and a
     ret z
 
-    cp $1f
+    cp sfx_square1_count
     jr nc, .endif_sfxPlaying
-        ld hl, square1Sfx_playbackPointers
+        ld hl, playbackSfxPointers_square1
         jr handleChannelSoundEffect_square2.jumpToPointerFromTable
     .endif_sfxPlaying:
 
@@ -464,10 +464,10 @@ handleChannelSoundEffect_square2:
     cp $ff
         jp z, clearChannelSoundEffect_square2
 
-    cp $08
+    cp sfx_square2_count
         jr nc, .endif_sfxRequested
 
-    ld hl, songSoundEffectInitialisationFunctionPointers_square2
+    ld hl, initSfxPointers_square2
     jr .jumpToPointerFromTable
     .endif_sfxRequested:
 
@@ -475,15 +475,11 @@ handleChannelSoundEffect_square2:
     and a
     ret z
 
-    cp $08
+    cp sfx_square2_count
     jr nc, .endif_sfxPlaying
-        ld hl, songSoundEffectPlaybackFunctionPointers_square2
+        ld hl, playbackSfxPointers_square2
     .jumpToPointerFromTable:
-        ;{
-        ; hl = [[hl] + ([a] - 1) * 2]
-            dec a
-            jp RST_28.HLSet
-        ;}
+        jp RST_28.HLSet
     .endif_sfxPlaying:
 
     xor a
@@ -500,7 +496,7 @@ handleChannelSoundEffect_noise:
     cp $ff
         jp z, clearChannelSoundEffect_noise
 
-    cp $1b
+    cp sfx_noise_count
         jr nc, .endif_sfxRequested
 
     ld a, [songPlaying]
@@ -518,7 +514,7 @@ handleChannelSoundEffect_noise:
         jr z, .endif_sfxRequested
 
         ld a, [sfxRequest_noise]
-        ld hl, songSoundEffectInitialisationFunctionPointers_noise
+        ld hl, initSfxPointers_noise
         jr handleChannelSoundEffect_square2.jumpToPointerFromTable
     .endif_sfxRequested:
 
@@ -527,9 +523,9 @@ handleChannelSoundEffect_noise:
     and a
     ret z
 
-    cp $1b
+    cp sfx_noise_count
     jr nc, .endif_sfxPlaying
-        ld hl, songSoundEffectPlaybackFunctionPointers_noise
+        ld hl, playbackSfxPointers_noise
         jr handleChannelSoundEffect_square2.jumpToPointerFromTable
     .endif_sfxPlaying:
 
@@ -818,6 +814,9 @@ handleSongPlaying:
 
 
 
+playbackSfx_square1_12:
+playbackSfx_square1_bombLaid:
+playbackSfx_square1_samusHealthChange:
 decrementChannelSoundEffectTimer_square1:
 ;{
     ld a, [sfxTimer_square1]
@@ -829,6 +828,7 @@ decrementChannelSoundEffectTimer_square1:
     ret
 ;}
 
+playbackSfx_square2_automFlamethrower:
 decrementChannelSoundEffectTimer_square2:
 ;{
     ld a, [sfxTimer_square2]
@@ -840,6 +840,13 @@ decrementChannelSoundEffectTimer_square2:
     ret
 ;}
 
+playbackSfx_noise_enemyShot:
+playbackSfx_noise_enemyExplosion:
+playbackSfx_noise_shotBlockDestroyed:
+playbackSfx_noise_babyMetroidClearingBlock:
+playbackSfx_noise_babyMetroidCry:
+playbackSfx_noise_19:
+playbackSfx_noise_autoadJump:
 decrementChannelSoundEffectTimer_noise:
 ;{
     ld a, [sfxTimer_noise]
@@ -951,6 +958,8 @@ silenceAudio:
 ;{
     ld a, $ff
     ldh [rNR51], a
+    ld [songRequest], a
+    ld [songPlaying], a
     xor a
     ld [sfxRequest_square1], a
     ld [sfxRequest_square2], a
@@ -960,16 +969,13 @@ silenceAudio:
     ld [sfxPlaying_square2], a
     ld [sfxPlaying_fakeWave], a
     ld [sfxPlaying_noise], a
-    ld a, $ff
-    ld [songRequest], a
-    ld [songPlaying], a
-    xor a
     ld [songInterruptionRequest], a
     ld [songInterruptionPlaying], a
     ld [sfxRequest_wave], a
     ld [sfxPlaying_wave], a
     ld [audioPauseSoundEffectTimer], a
     ld [audioPauseControl], a
+    ; fallthrough
 ;}
 
 muteSoundChannels:
@@ -2118,77 +2124,79 @@ resetSongSoundChannelOptions:
 
 ; Tone/sweep channel sound effects
 ;{
-square1Sfx_initPointers:
+initSfxPointers_square1:
 ;{
-    dw square1Sfx_init_1 ; 1: Jumping
-    dw square1Sfx_init_2 ; 2: Hi-jumping
-    dw square1Sfx_init_3 ; 3: Screw attacking
-    dw square1Sfx_init_4 ; 4: Uncrouching / turning around / landing / hurt by spike
-    dw square1Sfx_init_5 ; 5: Crouching / unmorphing
-    dw square1Sfx_init_6 ; 6: Morphing
-    dw square1Sfx_init_7 ; 7: Shooting beam
-    dw square1Sfx_init_8 ; 8: Shooting missile
-    dw square1Sfx_init_9 ; 9: Shooting ice beam
-    dw square1Sfx_init_A ; Ah: Shooting plasma beam
-    dw square1Sfx_init_B ; Bh: Shooting spazer beam
-    dw square1Sfx_init_C ; Ch: Picked up missile drop
-    dw square1Sfx_init_D ; Dh: Spider ball
-    dw square1Sfx_init_E ; Eh: Picked up small energy drop
-    dw square1Sfx_init_F ; Fh: Shot missile door with beam (certain enemies too)
-    dw square1Sfx_init_10 ; 10h: Missile door exploding
-    dw initializeAudio.ret ; 11h: ret
-    dw square1Sfx_init_12 ; 12h: Empty (has duration 0)
-    dw square1Sfx_init_13 ; 13h: Bomb laid
-    dw square1Sfx_init_14 ; 14h: Pipe bug spawner stop sound
-    dw square1Sfx_init_15 ; 15h: Option select / missile select
-    dw square1Sfx_init_16 ; 16h: Shooting wave beam
-    dw square1Sfx_init_17 ; 17h: Picked up large energy drop
-    dw square1Sfx_init_18 ; 18h: Samus' health changed
-    dw square1Sfx_init_19 ; 19h: No missile dud shot
-    dw square1Sfx_init_1A ; 1Ah: Screw attacked / froze metroid
-    dw square1Sfx_init_1B ; 1Bh: Metroid cry
-    dw square1Sfx_init_1C ; 1Ch: Saved
-    dw square1Sfx_init_1D ; 1Dh: Varia suit transformation
-    dw square1Sfx_init_1E ; 1Eh: Unpaused
+    dw initSfx_square1_nothing
+    dw initSfx_square1_jumping ; 1: Jumping
+    dw initSfx_square1_hijumping ; 2: Hi-jumping
+    dw initSfx_square1_screwAttacking ; 3: Screw attacking
+    dw initSfx_square1_standingTransition ; 4: Uncrouching / turning around / landing / hurt by spike
+    dw initSfx_square1_crouchingTransition ; 5: Crouching / unmorphing
+    dw initSfx_square1_morphingTransition ; 6: Morphing
+    dw initSfx_square1_shootingBeam ; 7: Shooting beam
+    dw initSfx_square1_shootingMissile ; 8: Shooting missile
+    dw initSfx_square1_shootingIceBeam ; 9: Shooting ice beam
+    dw initSfx_square1_shootingPlasmaBeam ; Ah: Shooting plasma beam
+    dw initSfx_square1_shootingSpazerBeam ; Bh: Shooting spazer beam
+    dw initSfx_square1_pickedUpMissileDrop ; Ch: Picked up missile drop
+    dw initSfx_square1_spiderBall ; Dh: Spider ball
+    dw initSfx_square1_pickedUpSmallEnergyDrop ; Eh: Picked up small energy drop
+    dw initSfx_square1_beamDink ; Fh: Shot missile door with beam (certain enemies too)
+    dw initSfx_square1_missileDoorExploding ; 10h: Missile door exploding
+    dw initSfx_square1_11 ; 11h: ret
+    dw initSfx_square1_12 ; 12h: Empty (has duration 0)
+    dw initSfx_square1_bombLaid ; 13h: Bomb laid
+    dw initSfx_square1_pipeBugSpawnerStop ; 14h: Pipe bug spawner stop sound
+    dw initSfx_square1_select ; 15h: Option select / missile select
+    dw initSfx_square1_shootingWaveBeam ; 16h: Shooting wave beam
+    dw initSfx_square1_pickedUpLargeEnergyDrop ; 17h: Picked up large energy drop
+    dw initSfx_square1_samusHealthChange ; 18h: Samus' health changed
+    dw initSfx_square1_noMissileDudShot ; 19h: No missile dud shot
+    dw initSfx_square1_metroidScrewAttacked ; 1Ah: Screw attacked / froze metroid
+    dw initSfx_square1_metroidCry ; 1Bh: Metroid cry
+    dw initSfx_square1_saved ; 1Ch: Saved
+    dw initSfx_square1_variaSuitTransformation ; 1Dh: Varia suit transformation
+    dw initSfx_square1_unpaused ; 1Eh: Unpaused
 ;}
 
-square1Sfx_playbackPointers:
+playbackSfxPointers_square1:
 ;{
-    dw square1Sfx_playback_1 ; 1: Jumping
-    dw square1Sfx_playback_2 ; 2: Hi-jumping
-    dw square1Sfx_playback_3 ; 3: Screw attacking
-    dw square1Sfx_playback_4 ; 4: Uncrouching / turning around / landing / hurt by spike
-    dw square1Sfx_playback_5 ; 5: Crouching / unmorphing
-    dw square1Sfx_playback_6 ; 6: Morphing
-    dw square1Sfx_playback_7 ; 7: Shooting beam
-    dw square1Sfx_playback_8 ; 8: Shooting missile
-    dw square1Sfx_playback_9 ; 9: Shooting ice beam
-    dw square1Sfx_playback_A ; Ah: Shooting plasma beam
-    dw square1Sfx_playback_B ; Bh: Shooting spazer beam
-    dw square1Sfx_playback_C ; Ch: Picked up missile drop
-    dw square1Sfx_playback_D ; Dh: Spider ball
-    dw square1Sfx_playback_E ; Eh: Picked up small energy drop
-    dw square1Sfx_playback_F ; Fh: Shot missile door with beam (certain enemies too)
-    dw square1Sfx_playback_10 ; 10h: Missile door exploding
-    dw initializeAudio.ret ; 11h: ret
-    dw decrementChannelSoundEffectTimer_square1 ; 12h: Empty (has duration 0)
-    dw decrementChannelSoundEffectTimer_square1 ; 13h: Bomb laid
-    dw square1Sfx_playback_14 ; 14h: Pipe bug spawner stop sound
-    dw square1Sfx_playback_15 ; 15h: Option select / missile select
-    dw square1Sfx_playback_16 ; 16h: Shooting wave beam
-    dw square1Sfx_playback_17 ; 17h: Picked up large energy drop
-    dw decrementChannelSoundEffectTimer_square1 ; 18h: Samus' health changed
-    dw square1Sfx_playback_19 ; 19h: No missile dud shot
-    dw square1Sfx_playback_1A ; 1Ah: Screw attacked / froze metroid
-    dw square1Sfx_playback_1B ; 1Bh: Metroid cry
-    dw square1Sfx_playback_1C ; 1Ch: Saved
-    dw square1Sfx_playback_1D ; 1Dh: Varia suit transformation
-    dw square1Sfx_playback_1E ; 1Eh: Unpaused
+    dw playbackSfx_square1_nothing
+    dw playbackSfx_square1_jumping ; 1: Jumping
+    dw playbackSfx_square1_hijumping ; 2: Hi-jumping
+    dw playbackSfx_square1_screwAttacking ; 3: Screw attacking
+    dw playbackSfx_square1_standingTransition ; 4: Uncrouching / turning around / landing / hurt by spike
+    dw playbackSfx_square1_crouchingTransition ; 5: Crouching / unmorphing
+    dw playbackSfx_square1_morphingTransition ; 6: Morphing
+    dw playbackSfx_square1_shootingBeam ; 7: Shooting beam
+    dw playbackSfx_square1_shootingMissile ; 8: Shooting missile
+    dw playbackSfx_square1_shootingIceBeam ; 9: Shooting ice beam
+    dw playbackSfx_square1_shootingPlasmaBeam ; Ah: Shooting plasma beam
+    dw playbackSfx_square1_shootingSpazerBeam ; Bh: Shooting spazer beam
+    dw playbackSfx_square1_pickedUpMissileDrop ; Ch: Picked up missile drop
+    dw playbackSfx_square1_spiderBall ; Dh: Spider ball
+    dw playbackSfx_square1_pickedUpSmallEnergyDrop ; Eh: Picked up small energy drop
+    dw playbackSfx_square1_beamDink ; Fh: Shot missile door with beam (certain enemies too)
+    dw playbackSfx_square1_missileDoorExploding ; 10h: Missile door exploding
+    dw playbackSfx_square1_11 ; 11h: ret
+    dw playbackSfx_square1_12 ; 12h: Empty (has duration 0)
+    dw playbackSfx_square1_bombLaid ; 13h: Bomb laid
+    dw playbackSfx_square1_pipeBugSpawnerStop ; 14h: Pipe bug spawner stop sound
+    dw playbackSfx_square1_select ; 15h: Option select / missile select
+    dw playbackSfx_square1_shootingWaveBeam ; 16h: Shooting wave beam
+    dw playbackSfx_square1_pickedUpLargeEnergyDrop ; 17h: Picked up large energy drop
+    dw playbackSfx_square1_samusHealthChange ; 18h: Samus' health changed
+    dw playbackSfx_square1_noMissileDudShot ; 19h: No missile dud shot
+    dw playbackSfx_square1_metroidScrewAttacked ; 1Ah: Screw attacked / froze metroid
+    dw playbackSfx_square1_metroidCry ; 1Bh: Metroid cry
+    dw playbackSfx_square1_saved ; 1Ch: Saved
+    dw playbackSfx_square1_variaSuitTransformation ; 1Dh: Varia suit transformation
+    dw playbackSfx_square1_unpaused ; 1Eh: Unpaused
 ;}
 
 
 
-square1Sfx_init_1:
+initSfx_square1_jumping:
 ;{
     ld a, [sfxPlaying_square1]
     cp sfx_square1_shootingWaveBeam
@@ -2213,7 +2221,7 @@ square1Sfx_init_1:
         jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_1:
+playbackSfx_square1_jumping:
 ;{
     ld a, [songPlaying]
     cp song_chozoRuins
@@ -2258,7 +2266,7 @@ square1Sfx_playback_1:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_2:
+initSfx_square1_hijumping:
 ;{
     ld a, [sfxPlaying_square1]
     cp sfx_square1_shootingWaveBeam
@@ -2285,7 +2293,7 @@ square1Sfx_init_2:
 
 
 
-square1Sfx_playback_2:
+playbackSfx_square1_hijumping:
 ;{
     ld a, [songPlaying]
     cp song_chozoRuins
@@ -2342,14 +2350,14 @@ square1Sfx_playback_2:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_3:
+initSfx_square1_screwAttacking:
 ;{
     ld a, $3f
     ld de, optionSets_square1.screwAttacking_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_3:
+playbackSfx_square1_screwAttacking:
 ;{
     ld a, [sfxTimer_square1]
     and a
@@ -2448,7 +2456,7 @@ square1Sfx_playback_3:
     ret
 ;}
 
-square1Sfx_init_4:
+initSfx_square1_standingTransition:
 ;{
     ld a, [sfxPlaying_square1]
     cp sfx_square1_standingTransition
@@ -2459,7 +2467,7 @@ square1Sfx_init_4:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_4:
+playbackSfx_square1_standingTransition:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $06
@@ -2477,14 +2485,14 @@ square1Sfx_playback_4:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_5:
+initSfx_square1_crouchingTransition:
 ;{
     ld a, $0a
     ld de, optionSets_square1.crouchingTransition_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_5:
+playbackSfx_square1_crouchingTransition:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $06
@@ -2502,14 +2510,14 @@ square1Sfx_playback_5:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_6:
+initSfx_square1_morphingTransition:
 ;{
     ld a, $0e
     ld de, optionSets_square1.morphing_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_6:
+playbackSfx_square1_morphingTransition:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $0b
@@ -2533,14 +2541,14 @@ square1Sfx_playback_6:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_7:
+initSfx_square1_shootingBeam:
 ;{
     ld a, $0f
     ld de, optionSets_square1.shootingBeam_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_7:
+playbackSfx_square1_shootingBeam:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $0d
@@ -2576,14 +2584,14 @@ square1Sfx_playback_7:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_8:
+initSfx_square1_shootingMissile:
 ;{
     ld a, $31
     ld de, optionSets_square1.shootingMissile_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_8:
+playbackSfx_square1_shootingMissile:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $2d
@@ -2643,7 +2651,7 @@ square1Sfx_playback_8:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_9:
+initSfx_square1_shootingIceBeam:
 ;{
     ld a, $d0
     ld [sfxVariableFrequency_square1], a
@@ -2652,7 +2660,7 @@ square1Sfx_init_9:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_9:
+playbackSfx_square1_shootingIceBeam:
 ;{
     call decrementChannelSoundEffectTimer_square1
     ld a, [sfxVariableFrequency_square1]
@@ -2661,7 +2669,7 @@ square1Sfx_playback_9:
     ret
 ;}
 
-square1Sfx_init_A:
+initSfx_square1_shootingPlasmaBeam:
 ;{
     ld a, $d0
     ld [sfxVariableFrequency_square1], a
@@ -2670,7 +2678,7 @@ square1Sfx_init_A:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_A:
+playbackSfx_square1_shootingPlasmaBeam:
 ;{
     call decrementChannelSoundEffectTimer_square1
     ld a, [sfxVariableFrequency_square1]
@@ -2679,7 +2687,7 @@ square1Sfx_playback_A:
     ret
 ;}
 
-square1Sfx_init_B:
+initSfx_square1_shootingSpazerBeam:
 ;{
     ld a, $d0
     ld [sfxVariableFrequency_square1], a
@@ -2688,7 +2696,7 @@ square1Sfx_init_B:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_B:
+playbackSfx_square1_shootingSpazerBeam:
 ;{
     call decrementChannelSoundEffectTimer_square1
     ld a, [sfxVariableFrequency_square1]
@@ -2697,14 +2705,14 @@ square1Sfx_playback_B:
     ret
 ;}
 
-square1Sfx_init_C:
+initSfx_square1_pickedUpMissileDrop:
 ;{
     ld a, $14
     ld de, optionSets_square1.pickingUpMissileDrop_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_C:
+playbackSfx_square1_pickedUpMissileDrop:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $0d
@@ -2736,14 +2744,14 @@ square1Sfx_playback_C:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_D:
+initSfx_square1_spiderBall:
 ;{
     ld a, $0d
     ld de, optionSets_square1.spiderBall_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_D:
+playbackSfx_square1_spiderBall:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $03
@@ -2753,7 +2761,7 @@ square1Sfx_playback_D:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_E:
+initSfx_square1_pickedUpSmallEnergyDrop:
 ;{
     call rememberIfScrewAttackingSfxIsPlaying
     ld a, $0a
@@ -2761,7 +2769,7 @@ square1Sfx_init_E:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_E:
+playbackSfx_square1_pickedUpSmallEnergyDrop:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $01
@@ -2789,14 +2797,14 @@ setPickedUpDropEndOptionSet:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_F:
+initSfx_square1_beamDink:
 ;{
     ld a, $05
     ld de, optionSets_square1.shotMissileDoorWithBeam_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_F:
+playbackSfx_square1_beamDink:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $02
@@ -2808,14 +2816,14 @@ square1Sfx_playback_F:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_10:
+initSfx_square1_missileDoorExploding:
 ;{
     ld a, $16
     ld de, optionSets_square1.missileDoorExploding_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_10:
+playbackSfx_square1_missileDoorExploding:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $14
@@ -2881,28 +2889,28 @@ square1Sfx_playback_10:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_12:
+initSfx_square1_12:
 ;{
     xor a
     ld de, optionSets_square1.unused12
     jp playSquare1Sfx
 ;}
 
-square1Sfx_init_13:
+initSfx_square1_bombLaid:
 ;{
     ld a, $02
     ld de, optionSets_square1.bombLaid
     jp playSquare1Sfx
 ;}
 
-square1Sfx_init_14:
+initSfx_square1_pipeBugSpawnerStop:
 ;{
     ld a, $0e
     ld de, optionSets_square1.pipeBugSpawnerStop_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_14:
+playbackSfx_square1_pipeBugSpawnerStop:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $06
@@ -2912,14 +2920,14 @@ square1Sfx_playback_14:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_15:
+initSfx_square1_select:
 ;{
     ld a, $04
     ld de, optionSets_square1.optionMissileSelect_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_15:
+playbackSfx_square1_select:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $02
@@ -2929,14 +2937,14 @@ square1Sfx_playback_15:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_16:
+initSfx_square1_shootingWaveBeam:
 ;{
     ld a, $1d
     ld de, optionSets_square1.shootingWaveBeam_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_16:
+playbackSfx_square1_shootingWaveBeam:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $1a
@@ -2972,7 +2980,7 @@ square1Sfx_playback_16:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_17:
+initSfx_square1_pickedUpLargeEnergyDrop:
 ;{
     call rememberIfScrewAttackingSfxIsPlaying
     ld a, $10
@@ -2980,7 +2988,7 @@ square1Sfx_init_17:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_17:
+playbackSfx_square1_pickedUpLargeEnergyDrop:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $01
@@ -3014,7 +3022,7 @@ square1Sfx_playback_17:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_18:
+initSfx_square1_samusHealthChange:
 ;{
     ld a, [samusHealthChangedOptionSetIndex]
     and a
@@ -3047,14 +3055,14 @@ square1Sfx_init_18:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_init_19:
+initSfx_square1_noMissileDudShot:
 ;{
     ld a, $04
     ld de, optionSets_square1.noMissileDudShot_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_19:
+playbackSfx_square1_noMissileDudShot:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $02
@@ -3066,14 +3074,14 @@ square1Sfx_playback_19:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_1A:
+initSfx_square1_metroidScrewAttacked:
 ;{
     ld a, $16
     ld de, optionSets_square1.metroidScrewAttacked_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_1A:
+playbackSfx_square1_metroidScrewAttacked:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $14
@@ -3123,7 +3131,7 @@ square1Sfx_playback_1A:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_1B:
+initSfx_square1_metroidCry:
 ;{
     ldh a, [rDIV]
     swap a
@@ -3137,7 +3145,7 @@ square1Sfx_init_1B:
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_1B:
+playbackSfx_square1_metroidCry:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $20
@@ -3161,14 +3169,14 @@ square1Sfx_playback_1B:
     ret
 ;}
 
-square1Sfx_init_1C:
+initSfx_square1_saved:
 ;{
     ld a, $0f
     ld de, optionSets_square1.saved0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_1C:
+playbackSfx_square1_saved:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $0a
@@ -3186,14 +3194,14 @@ square1Sfx_playback_1C:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_1D:
+initSfx_square1_variaSuitTransformation:
 ;{
     ld a, $90
     ld de, optionSets_square1.variaSuitTransformation
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_1D:
+playbackSfx_square1_variaSuitTransformation:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $7e
@@ -3217,14 +3225,14 @@ square1Sfx_playback_1D:
     jp setChannelOptionSet.square1
 ;}
 
-square1Sfx_init_1E:
+initSfx_square1_unpaused:
 ;{
     ld a, $0e
     ld de, optionSets_square1.unpaused_0
     jp playSquare1Sfx
 ;}
 
-square1Sfx_playback_1E:
+playbackSfx_square1_unpaused:
 ;{
     call decrementChannelSoundEffectTimer_square1
     cp $0a
@@ -3285,29 +3293,31 @@ playSquare1Sfx:
 
 ; Tone channel sound effects
 ;{
-songSoundEffectInitialisationFunctionPointers_square2:
+initSfxPointers_square2:
 ;{
-    dw initializeAudio.ret ; 1: ret
-    dw initializeAudio.ret ; 2: ret
-    dw square2Sfx_init_3 ; 3: Metroid Queen cry
-    dw square2Sfx_init_4 ; 4: Baby Metroid hatched / clearing blocks
-    dw square2Sfx_init_5 ; 5: Baby Metroid cry
-    dw square2Sfx_init_6 ; 6: Metroid Queen hurt cry
-    dw square2Sfx_init_7 ; 7: Autom flamethrower
+    dw initSfx_square2_nothing
+    dw initSfx_square2_1 ; 1: ret
+    dw initSfx_square2_2 ; 2: ret
+    dw initSfx_square2_metroidQueenCry ; 3: Metroid Queen cry
+    dw initSfx_square2_babyMetroidClearingBlock ; 4: Baby Metroid hatched / clearing blocks
+    dw initSfx_square2_babyMetroidCry ; 5: Baby Metroid cry
+    dw initSfx_square2_metroidQueenHurtCry ; 6: Metroid Queen hurt cry
+    dw initSfx_square2_automFlamethrower ; 7: Autom flamethrower
 ;}
 
-songSoundEffectPlaybackFunctionPointers_square2:
+playbackSfxPointers_square2:
 ;{
-    dw initializeAudio.ret ; 1: ret
-    dw initializeAudio.ret ; 2: ret
-    dw square2Sfx_playback_3 ; 3: Metroid Queen cry
-    dw square2Sfx_playback_4 ; 4: Baby Metroid hatched / clearing blocks
-    dw square2Sfx_playback_5 ; 5: Baby Metroid cry
-    dw square2Sfx_playback_6 ; 6: Metroid Queen hurt cry
-    dw decrementChannelSoundEffectTimer_square2 ; 7: Autom flamethrower
+    dw playbackSfx_square2_nothing
+    dw playbackSfx_square2_1 ; 1: ret
+    dw playbackSfx_square2_2 ; 2: ret
+    dw playbackSfx_square2_metroidQueenCry ; 3: Metroid Queen cry
+    dw playbackSfx_square2_babyMetroidClearingBlock ; 4: Baby Metroid hatched / clearing blocks
+    dw playbackSfx_square2_babyMetroidCry ; 5: Baby Metroid cry
+    dw playbackSfx_square2_metroidQueenHurtCry ; 6: Metroid Queen hurt cry
+    dw playbackSfx_square2_automFlamethrower ; 7: Autom flamethrower
 ;}
 
-square2Sfx_init_3:
+initSfx_square2_metroidQueenCry:
 ;{
     ldh a, [rDIV]
     swap a
@@ -3320,9 +3330,9 @@ square2Sfx_init_3:
     jp playSquare2Sfx
 ;}
 
-square2Sfx_playback_3:
-square2Sfx_playback_5:
-square2Sfx_playback_6:
+playbackSfx_square2_metroidQueenCry:
+playbackSfx_square2_babyMetroidCry:
+playbackSfx_square2_metroidQueenHurtCry:
 ;{
     call decrementChannelSoundEffectTimer_square2
     bit 0, a
@@ -3357,7 +3367,7 @@ square2Sfx_playback_6:
     ret
 ;}
 
-square2Sfx_init_4:
+initSfx_square2_babyMetroidClearingBlock:
 ;{
     ldh a, [rDIV]
     set 7, a
@@ -3368,7 +3378,7 @@ square2Sfx_init_4:
     jp playSquare2Sfx
 ;}
 
-square2Sfx_playback_4:
+playbackSfx_square2_babyMetroidClearingBlock:
 ;{
     call decrementChannelSoundEffectTimer_square2
     cp $13
@@ -3394,7 +3404,7 @@ square2Sfx_playback_4:
     ret
 ;}
 
-square2Sfx_init_5:
+initSfx_square2_babyMetroidCry:
 ;{
     ldh a, [rDIV]
     swap a
@@ -3408,7 +3418,7 @@ square2Sfx_init_5:
     jp playSquare2Sfx
 ;}
 
-square2Sfx_init_6:
+initSfx_square2_metroidQueenHurtCry:
 ;{
     ldh a, [rDIV]
     swap a
@@ -3420,7 +3430,7 @@ square2Sfx_init_6:
     jp playSquare2Sfx
 ;}
 
-square2Sfx_init_7:
+initSfx_square2_automFlamethrower:
 ;{
     ld a, $01
     ld de, optionSets_square2.automFlamethrower
@@ -3439,81 +3449,83 @@ playSquare2Sfx:
 
 ; Noise channel sound effects
 ;{
-songSoundEffectInitialisationFunctionPointers_noise:
+initSfxPointers_noise:
 ;{
-    dw noiseSfx_init_1 ; 1: Enemy shot
-    dw noiseSfx_init_2 ; 2: Enemy killed
-    dw noiseSfx_init_3 ; 3: Drivel / wallfire / gunzoo projectile explosion
-    dw noiseSfx_init_4 ; 4: Shot block destroyed
-    dw noiseSfx_init_5 ; 5: Metroid hurt
-    dw noiseSfx_init_6 ; 6: Samus hurt
-    dw noiseSfx_init_7 ; 7: Acid damage
-    dw noiseSfx_init_8 ; 8: Shot missile block/door with missile
-    dw noiseSfx_init_9 ; 9: Metroid Queen cry
-    dw noiseSfx_init_A ; Ah: Metroid Queen hurt cry
-    dw noiseSfx_init_B ; Bh: Samus killed
-    dw noiseSfx_init_C ; Ch: Bomb detonated
-    dw noiseSfx_init_D ; Dh: Metroid killed
-    dw noiseSfx_init_E ; Eh: Omega Metroid explosion
-    dw noiseSfx_init_F ; Fh: Cleared save file
-    dw noiseSfx_init_10 ; 10h Footsteps
-    dw noiseSfx_init_11 ; 11h: Rock icicle / drivel spit hit ground
-    dw noiseSfx_init_12 ; 12h: Skreek / wallfire / gunzoo projectile fired
-    dw noiseSfx_init_13 ; 13h: Unused
-    dw noiseSfx_init_14 ; 14h: Gamma metroid lightning
-    dw noiseSfx_init_15 ; 15h: Zeta / omega metroid fireball
-    dw noiseSfx_init_16 ; 16h: Baby Metroid hatched / clearing blocks
-    dw noiseSfx_init_17 ; 17h: Baby Metroid cry
-    dw noiseSfx_init_18 ; 18h: Autrack rises
-    dw noiseSfx_init_19 ; 19h: Unused
-    dw noiseSfx_init_1A ; 1Ah: Autoad jump
+    dw initSfx_noise_nothing
+    dw initSfx_noise_enemyShot ; 1: Enemy shot
+    dw initSfx_noise_enemyKilled ; 2: Enemy killed
+    dw initSfx_noise_enemyExplosion ; 3: Drivel / wallfire / gunzoo projectile explosion
+    dw initSfx_noise_shotBlockDestroyed ; 4: Shot block destroyed
+    dw initSfx_noise_metroidHurt ; 5: Metroid hurt
+    dw initSfx_noise_samusHurt ; 6: Samus hurt
+    dw initSfx_noise_acidDamage ; 7: Acid damage
+    dw initSfx_noise_missileDamage ; 8: Shot missile block/door with missile
+    dw initSfx_noise_metroidQueenCry ; 9: Metroid Queen cry
+    dw initSfx_noise_metroidQueenHurtCry ; Ah: Metroid Queen hurt cry
+    dw initSfx_noise_samusKilled ; Bh: Samus killed
+    dw initSfx_noise_bombDetonated ; Ch: Bomb detonated
+    dw initSfx_noise_metroidKilled ; Dh: Metroid killed
+    dw initSfx_noise_omegaMetroidExplosion ; Eh: Omega Metroid explosion
+    dw initSfx_noise_clearedSaveFile ; Fh: Cleared save file
+    dw initSfx_noise_footstep ; 10h Footsteps
+    dw initSfx_noise_enemyHitGround ; 11h: Rock icicle / drivel spit hit ground
+    dw initSfx_noise_enemyProjectileFired ; 12h: Skreek / wallfire / gunzoo projectile fired
+    dw initSfx_noise_autrackLaser ; 13h: Unused
+    dw initSfx_noise_gammaMetroidLightning ; 14h: Gamma metroid lightning
+    dw initSfx_noise_metroidFireball ; 15h: Zeta / omega metroid fireball
+    dw initSfx_noise_babyMetroidClearingBlock ; 16h: Baby Metroid hatched / clearing blocks
+    dw initSfx_noise_babyMetroidCry ; 17h: Baby Metroid cry
+    dw initSfx_noise_autrackRises ; 18h: Autrack rises
+    dw initSfx_noise_19 ; 19h: Unused
+    dw initSfx_noise_autoadJump ; 1Ah: Autoad jump
 ;}
 
-songSoundEffectPlaybackFunctionPointers_noise:
+playbackSfxPointers_noise:
 ;{
-    dw decrementChannelSoundEffectTimer_noise ; 1: Enemy shot
-    dw noiseSfx_playback_2 ; 2: Enemy killed
-    dw decrementChannelSoundEffectTimer_noise ; 3: Drivel / wallfire / gunzoo projectile explosion
-    dw decrementChannelSoundEffectTimer_noise ; 4: Shot block destroyed
-    dw noiseSfx_playback_5 ; 5: Metroid hurt
-    dw noiseSfx_playback_6 ; 6: Samus hurt
-    dw noiseSfx_playback_7 ; 7: Acid damage
-    dw noiseSfx_playback_8 ; 8: Shot missile door with missile
-    dw noiseSfx_playback_9 ; 9: Metroid Queen cry
-    dw noiseSfx_playback_A ; Ah: Metroid Queen hurt cry
-    dw noiseSfx_playback_B ; Bh: Samus killed
-    dw noiseSfx_playback_C ; Ch: Bomb detonated
-    dw noiseSfx_playback_D ; Dh: Metroid killed
-    dw noiseSfx_playback_E ; Eh: Omega Metroid explosion
-    dw noiseSfx_playback_F ; Fh: Cleared save file
-    dw noiseSfx_playback_10 ; 10h Footsteps
-    dw noiseSfx_playback_11 ; 11h: Rock icicle / drivel spit hit ground
-    dw noiseSfx_playback_12 ; 12h: Skreek / wallfire / gunzoo projectile fired
-    dw noiseSfx_playback_13 ; 13h: Unused
-    dw noiseSfx_playback_14 ; 14h: Gamma metroid lightning
-    dw noiseSfx_playback_15 ; 15h: Zeta / omega metroid fireball
-    dw decrementChannelSoundEffectTimer_noise ; 16h: Baby Metroid hatched / clearing blocks
-    dw decrementChannelSoundEffectTimer_noise ; 17h: Baby Metroid cry
-    dw noiseSfx_playback_18 ; 18h: Autrack rises
-    dw decrementChannelSoundEffectTimer_noise ; 19h: Unused
-    dw decrementChannelSoundEffectTimer_noise ; 1Ah: Autoad jump
+    dw playbackSfx_noise_nothing
+    dw playbackSfx_noise_enemyShot ; 1: Enemy shot
+    dw playbackSfx_noise_enemyKilled ; 2: Enemy killed
+    dw playbackSfx_noise_enemyExplosion ; 3: Drivel / wallfire / gunzoo projectile explosion
+    dw playbackSfx_noise_shotBlockDestroyed ; 4: Shot block destroyed
+    dw playbackSfx_noise_metroidHurt ; 5: Metroid hurt
+    dw playbackSfx_noise_samusHurt ; 6: Samus hurt
+    dw playbackSfx_noise_acidDamage ; 7: Acid damage
+    dw playbackSfx_noise_missileDamage ; 8: Shot missile door with missile
+    dw playbackSfx_noise_metroidQueenCry ; 9: Metroid Queen cry
+    dw playbackSfx_noise_metroidQueenHurtCry ; Ah: Metroid Queen hurt cry
+    dw playbackSfx_noise_samusKilled ; Bh: Samus killed
+    dw playbackSfx_noise_bombDetonated ; Ch: Bomb detonated
+    dw playbackSfx_noise_metroidKilled ; Dh: Metroid killed
+    dw playbackSfx_noise_omegaMetroidExplosion ; Eh: Omega Metroid explosion
+    dw playbackSfx_noise_clearedSaveFile ; Fh: Cleared save file
+    dw playbackSfx_noise_footstep ; 10h Footsteps
+    dw playbackSfx_noise_enemyHitGround ; 11h: Rock icicle / drivel spit hit ground
+    dw playbackSfx_noise_enemyProjectileFired ; 12h: Skreek / wallfire / gunzoo projectile fired
+    dw playbackSfx_noise_autrackLaser ; 13h: Unused
+    dw playbackSfx_noise_gammaMetroidLightning ; 14h: Gamma metroid lightning
+    dw playbackSfx_noise_metroidFireball ; 15h: Zeta / omega metroid fireball
+    dw playbackSfx_noise_babyMetroidClearingBlock ; 16h: Baby Metroid hatched / clearing blocks
+    dw playbackSfx_noise_babyMetroidCry ; 17h: Baby Metroid cry
+    dw playbackSfx_noise_autrackRises ; 18h: Autrack rises
+    dw playbackSfx_noise_19 ; 19h: Unused
+    dw playbackSfx_noise_autoadJump ; 1Ah: Autoad jump
 ;}
 
-noiseSfx_init_1:
+initSfx_noise_enemyShot:
 ;{
     ld a, $0d
     ld de, optionSets_noise.enemyShot
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_2:
+initSfx_noise_enemyKilled:
 ;{
     ld a, $19
     ld de, optionSets_noise.enemyKilled_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_2:
+playbackSfx_noise_enemyKilled:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $0d
@@ -3525,21 +3537,21 @@ noiseSfx_playback_2:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_3:
+initSfx_noise_enemyExplosion:
 ;{
     ld a, $1d
     ld de, optionSets_noise.enemyExplosion
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_4:
+initSfx_noise_shotBlockDestroyed:
 ;{
     ld a, $08
     ld de, optionSets_noise.shotBlockDestroyed
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_5:
+initSfx_noise_metroidHurt:
 ;{
     ld a, sfx_square1_metroidCry
     ld [sfxRequest_square1], a
@@ -3548,7 +3560,7 @@ noiseSfx_init_5:
     call playNoiseSweepSfx ; call instead of jp...?
 ;}
 
-noiseSfx_playback_5:
+playbackSfx_noise_metroidHurt:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $38
@@ -3560,14 +3572,14 @@ noiseSfx_playback_5:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_6:
+initSfx_noise_samusHurt:
 ;{
     ld a, $14
     ld de, optionSets_noise.SamusHurt_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_6:
+playbackSfx_noise_samusHurt:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $10
@@ -3587,29 +3599,29 @@ noiseSfx_playback_6:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_7:
+initSfx_noise_acidDamage:
 ;{
     ld a, $08
     ld de, optionSets_noise.acidDamage_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_7:
+playbackSfx_noise_acidDamage:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $05
-        jr z, noiseSfx_playback_6.set1
+        jr z, playbackSfx_noise_samusHurt.set1
     ret
 ;}
 
-noiseSfx_init_8:
+initSfx_noise_missileDamage:
 ;{
     ld a, $08
     ld de, optionSets_noise.shotMissileDoor_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_8:
+playbackSfx_noise_missileDamage:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $05
@@ -3621,7 +3633,7 @@ noiseSfx_playback_8:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_9:
+initSfx_noise_metroidQueenCry:
 ;{
     ld a, sfx_square2_metroidQueenCry
     ld [sfxRequest_square2], a
@@ -3630,7 +3642,7 @@ noiseSfx_init_9:
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_9:
+playbackSfx_noise_metroidQueenCry:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $38
@@ -3642,7 +3654,7 @@ noiseSfx_playback_9:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_A:
+initSfx_noise_metroidQueenHurtCry:
 ;{
     ld a, sfx_square2_metroidQueenHurtCry
     ld [sfxRequest_square2], a
@@ -3651,7 +3663,7 @@ noiseSfx_init_A:
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_A:
+playbackSfx_noise_metroidQueenHurtCry:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $38
@@ -3663,14 +3675,14 @@ noiseSfx_playback_A:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_B:
+initSfx_noise_samusKilled:
 ;{
     ld a, $b0
     ld de, optionSets_noise.samusKilled_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_B:
+playbackSfx_noise_samusKilled:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $9f
@@ -3786,14 +3798,14 @@ setOptionSetSamusKilled_3:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_C:
+initSfx_noise_bombDetonated:
 ;{
     ld a, $14
     ld de, optionSets_noise.bombDetonated_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_C:
+playbackSfx_noise_bombDetonated:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $0c
@@ -3805,14 +3817,14 @@ noiseSfx_playback_C:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_D:
+initSfx_noise_metroidKilled:
 ;{
     ld a, $35
     ld de, optionSets_noise.metroidKilled_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_D:
+playbackSfx_noise_metroidKilled:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $30
@@ -3836,14 +3848,14 @@ noiseSfx_playback_D:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_E:
+initSfx_noise_omegaMetroidExplosion:
 ;{
     ld a, $4f
     ld de, optionSets_noise.omegaMetroidExplosion_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_E:
+playbackSfx_noise_omegaMetroidExplosion:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $4d
@@ -3875,14 +3887,14 @@ noiseSfx_playback_E:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_F:
+initSfx_noise_clearedSaveFile:
 ;{
     ld a, $70
     ld de, optionSets_noise.clearedSaveFile_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_F:
+playbackSfx_noise_clearedSaveFile:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $6d
@@ -3914,7 +3926,7 @@ noiseSfx_playback_F:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_10:
+initSfx_noise_footstep:
 ;{
     ld a, [sfxPlaying_noise]
     and a
@@ -3929,7 +3941,7 @@ noiseSfx_init_10:
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_10:
+playbackSfx_noise_footstep:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $01
@@ -3941,16 +3953,16 @@ noiseSfx_playback_10:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_11:
+initSfx_noise_enemyHitGround:
 ;{
     ld a, $10
     ld de, optionSets_noise.enemyHitGround_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_11:
-noiseSfx_playback_12:
-noiseSfx_playback_13:
+playbackSfx_noise_enemyHitGround:
+playbackSfx_noise_enemyProjectileFired:
+playbackSfx_noise_autrackLaser:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $0c
@@ -3962,28 +3974,28 @@ noiseSfx_playback_13:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_12:
+initSfx_noise_enemyProjectileFired:
 ;{
     ld a, $10
     ld de, optionSets_noise.enemyProjectileFired_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_13:
+initSfx_noise_autrackLaser:
 ;{
     ld a, $10
     ld de, optionSets_noise.autrackLaser_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_14:
+initSfx_noise_gammaMetroidLightning:
 ;{
     ld a, $18
     ld de, optionSets_noise.gammaMetroidLightning_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_14:
+playbackSfx_noise_gammaMetroidLightning:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $10
@@ -4003,14 +4015,14 @@ noiseSfx_playback_14:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_15:
+initSfx_noise_metroidFireball:
 ;{
     ld a, $30
     ld de, optionSets_noise.metroidFireball_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_15:
+playbackSfx_noise_metroidFireball:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $20
@@ -4022,7 +4034,7 @@ noiseSfx_playback_15:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_16:
+initSfx_noise_babyMetroidClearingBlock:
 ;{
     ld a, sfx_square2_babyMetroidClearingBlock
     ld [sfxRequest_square2], a
@@ -4031,7 +4043,7 @@ noiseSfx_init_16:
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_17:
+initSfx_noise_babyMetroidCry:
 ;{
     ld a, sfx_square2_babyMetroidCry
     ld [sfxRequest_square2], a
@@ -4040,14 +4052,14 @@ noiseSfx_init_17:
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_18:
+initSfx_noise_autrackRises:
 ;{
     ld a, $0f
     ld de, optionSets_noise.autrackRises_0
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_playback_18:
+playbackSfx_noise_autrackRises:
 ;{
     call decrementChannelSoundEffectTimer_noise
     cp $0c
@@ -4059,14 +4071,14 @@ noiseSfx_playback_18:
     jp setChannelOptionSet.noise
 ;}
 
-noiseSfx_init_19:
+initSfx_noise_19:
 ;{
     ld a, $10
     ld de, optionSets_noise.noMissileDudShot
     jp playNoiseSweepSfx
 ;}
 
-noiseSfx_init_1A:
+initSfx_noise_autoadJump:
 ;{
     ld a, $10
     ld de, optionSets_noise.autoadJump

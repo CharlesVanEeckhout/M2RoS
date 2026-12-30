@@ -73,6 +73,17 @@ def blockType_save  = 7 ;Save pillar
 ; Samus' pose constants ($D020)
 include "samus/samus_poseConstants.asm"
 
+; enemy constants
+def enemySpawnFlag_00 = 0
+def enemySpawnFlag_01 = 1
+def enemySpawnFlag_02 = 2
+def enemySpawnFlag_03 = 3
+def enemySpawnFlag_04 = 4
+def enemySpawnFlag_05 = 5
+def enemySpawnFlag_06 = 6
+def enemySpawnFlag_fe = $fe
+def enemySpawnFlag_ff = $ff
+
 ; queen constants
 def queenInRoom_bodyYTop = $67
 def queenInRoom_bodyHeight = $37

@@ -240,12 +240,7 @@ inGame_loadEnemySaveFlags: ;{ 02:412F
     ; Load enemySpawnFlags.saved from buffer
     ld de, enemySpawnFlags.saved
     ld b, $40
-    .loop:
-        ld a, [hl+]
-        ld [de], a
-        inc e
-        dec b
-    jr nz, .loop
+    call copyData.small
 
     ; Reset first enemy data slot
     ld a, HIGH(enemyDataSlots)
@@ -284,22 +279,12 @@ blobThrower_loadSprite: ;{ 02:4DB1
     ld hl, enAI_blobThrower.sprite ;$4ffe
     ld de, enSprite_blobThrower
     ld b, $3e
-    .loop_A:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loop_A
+    call copyData.small
     ; Load the hitbox
     ld hl, enAI_blobThrower.hitbox
     ld de, hitboxC360
     ld b, $04
-    .loop_B:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loop_B
+    call copyData.small
     ; Clear timer
     ld a, $00
     ld [blobThrower_actionTimer], a
@@ -518,7 +503,7 @@ enemy_getDamagedOrGiveDrop: ;{ 02:4239
 .deleteDrop:
     call enemy_deleteSelf_farCall
     ; Kill enemy permanently if applicable
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
     ; Clear stuff
     call .transferCollisionResults
@@ -669,7 +654,7 @@ jr .transferCollisionResults ; Exit
 .prepareDrop: ;{
     ; Certain enemy projectiles give small health (100% chance)
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jr z, .smallHealth
     and $0f
         jr z, .smallHealth
@@ -1149,9 +1134,9 @@ deactivateOffscreenEnemy: ;{ 02:452E
     ld hl, hEnemy.status
     ld [hl], $01
     ldh a, [hEnemy.spawnFlag]
-    cp $02
+    cp enemySpawnFlag_02
         jr z, .deleteDeadEnemy
-    cp $06
+    cp enemySpawnFlag_06
         jr z, .deleteProjectile
     and $0f
         jr z, .deleteProjectile
@@ -1162,11 +1147,11 @@ deactivateOffscreenEnemy: ;{ 02:452E
     inc l
     inc [hl]
     ldh a, [hEnemy.spawnFlag]
-    cp $03
+    cp enemySpawnFlag_03
         jr z, .waitingEnemy
-    cp $04
+    cp enemySpawnFlag_04
         jr z, .seenEnemy
-    cp $05
+    cp enemySpawnFlag_05
         jr z, .seenEnemy
 ; Override return to skip to next enemy
 pop af
@@ -1174,14 +1159,14 @@ jp processEnemies.doneProcessingEnemy
 
 .deleteDeadEnemy: ; Delete enemy marked as dead
     call enemy_deleteSelf_farCall
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
 pop af
 jp processEnemies.doneProcessingEnemy
 
 .deleteProjectile: ; Delete an enemy marked as a child object
     call enemy_deleteSelf_farCall
-    ld a, $ff
+    ld a, enemySpawnFlag_ff
     ldh [hEnemy.spawnFlag], a
 pop af
 jp processEnemies.doneProcessingEnemy
@@ -1189,7 +1174,7 @@ jp processEnemies.doneProcessingEnemy
 ; Case for enemies that keep track of if they've been seen or not (i.e. Metroids)
 .seenEnemy:
     ; Set to 4 so the projectile-firing status is not saved
-    ld a, $04
+    ld a, enemySpawnFlag_04
     ldh [hEnemy.spawnFlag], a
     xor a
     ld [metroid_postDeathTimer], a
@@ -1199,7 +1184,7 @@ jp processEnemies.doneProcessingEnemy
 
 .waitingEnemy:
     ; Set to 1 so the projectile-firing status is not saved
-    ld a, $01
+    ld a, enemySpawnFlag_01
     ldh [hEnemy.spawnFlag], a
 pop af
 jp processEnemies.doneProcessingEnemy
@@ -1774,7 +1759,7 @@ ret
         ret z
     ; Delete the items
     call enemy_deleteSelf_farCall
-    ld a, $02 ; Set collected flag
+    ld a, enemySpawnFlag_02 ; Set collected flag
     ldh [hEnemy.spawnFlag], a
 ret
 ;}
@@ -2284,7 +2269,7 @@ ret
             ld a, SPRITE_ARACHNUS_UPRIGHT_3 ; $7A
             ldh [hEnemy.spriteType], a
             ldh a, [hEnemy.spawnFlag]
-            cp $01
+            cp enemySpawnFlag_01
                 ret nz
             ; Spawn projectile
             ld de, .fireballHeader
@@ -2384,7 +2369,7 @@ ret
     add hl, de
     ldh a, [hEnemy.attr]
     ld [hl], a
-    ld a, $03
+    ld a, enemySpawnFlag_03
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -2535,7 +2520,7 @@ ret
     .else:
         ; Delete self
         call enemy_deleteSelf_farCall
-        ld a, $ff
+        ld a, enemySpawnFlag_ff
         ldh [hEnemy.spawnFlag], a
         ret
 ; end
@@ -2975,7 +2960,7 @@ enemy_animateIce: ;{ 02:5652
             ld a, sfx_noise_enemyKilled
             ld [sfxRequest_noise], a
             call enemy_deleteSelf_farCall
-            ld a, $02
+            ld a, enemySpawnFlag_02
             ldh [hEnemy.spawnFlag], a
             ret
 ;} end branch
@@ -3017,7 +3002,7 @@ enemy_animateDrop: ;{ 02:5692
         ; Die
         call enemy_deleteSelf_farCall
         ; Permanently kill enemy if applicable
-        ld a, $02
+        ld a, enemySpawnFlag_02
         ldh [hEnemy.spawnFlag], a
         ret
 ;} end branch
@@ -3107,7 +3092,7 @@ ret
     ; Delete self
     call enemy_deleteSelf_farCall
     ; Permanently kill self if applicable
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -3127,7 +3112,7 @@ ret
 enemy_metroidExplosion: ;{ 02:5732
     ; If an projectile, delete self
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jr z, .deleteProjectile
     ; If not a Metroid explosion, do AI
     ldh a, [hEnemy.spriteType]
@@ -3180,7 +3165,7 @@ enemy_metroidExplosion: ;{ 02:5732
         ld [hl], a
         ; Delete self (permanently if possible)
         call enemy_deleteSelf_farCall
-        ld a, $02
+        ld a, enemySpawnFlag_02
         ldh [hEnemy.spawnFlag], a
         ; Clear flags
         xor a
@@ -3224,7 +3209,7 @@ enemy_metroidExplosion: ;{ 02:5732
 
 .deleteProjectile:
     call enemy_deleteSelf_farCall
-    ld a, $ff
+    ld a, enemySpawnFlag_ff
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -3631,7 +3616,7 @@ skreek_projectileCode: ;{ 02:59A6
             ret
     .else_A:
         call enemy_deleteSelf_farCall
-        ld a, $ff
+        ld a, enemySpawnFlag_ff
         ldh [hEnemy.spawnFlag], a
         ret
 ;}
@@ -3689,7 +3674,7 @@ ret
 .case_2:
     ; Wait for spit to disappear
     ldh a, [hEnemy.spawnFlag]
-    cp $03
+    cp enemySpawnFlag_03
         ret z
     ; Close mouth
     ld a, SPRITE_SKREEK_1 ; $04
@@ -3785,7 +3770,7 @@ ret
         ; Load header
         call enemy_spawnObject.shortHeader
         ; Set spawn flag to wait until projectile disappears
-        ld a, $03
+        ld a, enemySpawnFlag_03
         ldh [hEnemy.spawnFlag], a
         ; Open mouth
         ld a, SPRITE_SKREEK_4 ; $07
@@ -3807,7 +3792,7 @@ ret
 .animate:
     ; Don't animate when projectile is active
     ldh a, [hEnemy.spawnFlag]
-    cp $03
+    cp enemySpawnFlag_03
         ret z
     ; Animate every fourth frame
     ldh a, [hEnemy_frameCounter]
@@ -3977,7 +3962,7 @@ ret
     call enemy_createLinkForChildObject
     call enemy_spawnObject.longHeader
     ; Causes drivel to animate, but not act (see .animate function below)
-    ld a, $03
+    ld a, enemySpawnFlag_03
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -3996,7 +3981,7 @@ ret
     ldh a, [hEnemy.spawnFlag]
     ld hl, hEnemy.spriteType
     ; Check if this enemy's projectile is onscreen
-    cp $03
+    cp enemySpawnFlag_03
         jr z, .forceInaction
     ; Check timer so enemy does not animate for the first few frames of its swoop motion
     ldh a, [hEnemy.counter]
@@ -4101,7 +4086,7 @@ ret
     call enemy_deleteSelf_farCall
     ld a, sfx_noise_enemyExplosion
     ld [sfxRequest_noise], a
-    ld a, $ff
+    ld a, enemySpawnFlag_ff
     ldh [hEnemy.spawnFlag], a
 ret
 ;}
@@ -4542,10 +4527,10 @@ ret
 enAI_pipeBug: ;{ 02:5F67
     ; Do nothing while child is active
     ldh a, [hEnemy.spawnFlag]
-    cp $03
+    cp enemySpawnFlag_03
         ret z
     ; If a bug, do bug things
-    cp $01
+    cp enemySpawnFlag_01
         jp nz, .pipeBugAI
 ; Spawner AI
     ; Increment wait timer
@@ -4568,7 +4553,7 @@ enAI_pipeBug: ;{ 02:5F67
         ld a, sfx_square1_pipeBugSpawnerStop
         ld [sfxRequest_square1], a
         ; Kill permanently if spawn number is within the saved range of $40-$7F (!)
-        ld a, $02
+        ld a, enemySpawnFlag_02
         ldh [hEnemy.spawnFlag], a
         ret
     .endIf_A:
@@ -4674,7 +4659,7 @@ enAI_pipeBug: ;{ 02:5F67
     inc [hl]
     ; Set spawner status to dormant
     ld hl, hEnemy.spawnFlag
-    ld [hl], $03
+    ld [hl], enemySpawnFlag_03
 ret
 
 ; Pipe bug enemy header (non-standard 11 byte header)
@@ -4796,7 +4781,7 @@ ret
         .endIf_J:
         ; Delete self
         call enemy_deleteSelf_farCall
-        ld a, $ff
+        ld a, enemySpawnFlag_ff
         ldh [hEnemy.spawnFlag], a
         ret
 ; end state
@@ -4990,7 +4975,7 @@ enAI_autrack: ;{ 02:6145
     
     ; Check if this object is actually the laser
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jr z, .laser ; Laser AI
 
     ld hl, hEnemy.spriteType
@@ -5283,7 +5268,7 @@ enAI_wallfire: ;{ 02:62B4
     ; Check if a projectile
     call enemy_getSamusCollisionResults
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jr z, .projectileCode
     ; Exit if destroyed
     ld hl, hEnemy.spriteType
@@ -5424,7 +5409,7 @@ ret
     .else_D:
         ; Delete self
         call enemy_deleteSelf_farCall
-        ld a, $ff
+        ld a, enemySpawnFlag_ff
         ldh [hEnemy.spawnFlag], a
         ret
 
@@ -5437,7 +5422,7 @@ ret
 ; Gunzoo AI (floating robot with gun's)
 enAI_gunzoo: ;{ 02:638C
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jp z, .projectileCode
 
 ; Note about the directional values used here in [hEnemy.directionFlags]
@@ -5734,7 +5719,7 @@ ret
 
 .projectileDelete:
     call enemy_deleteSelf_farCall
-    ld a, $ff
+    ld a, enemySpawnFlag_ff
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -5793,7 +5778,7 @@ ret
 enAI_autom: ;{ 02:6540
     ; Don't do anything while shooting stuff
     ldh a, [hEnemy.spawnFlag]
-    cp $03
+    cp enemySpawnFlag_03
         ret z
     and $0f
         jr z, .projectileCode
@@ -5861,7 +5846,7 @@ enAI_autom: ;{ 02:6540
     ld hl, hEnemy.spriteType
     ld [hl], SPRITE_AUTOM_2 ; $5D ; Sprite with light on
     ; Stay inactive while projectile is onscreen
-    ld a, $03
+    ld a, enemySpawnFlag_03
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -5899,7 +5884,7 @@ ret
             ret nz
         ; Delete self
         call enemy_deleteSelf_farCall
-        ld a, $ff
+        ld a, enemySpawnFlag_ff
         ldh [hEnemy.spawnFlag], a
         ret
 ; end proc
@@ -6116,7 +6101,7 @@ ret
 .deleteSelf:
     call enemy_deleteSelf_farCall ; Delete self
     ; Delete self for good
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -6938,7 +6923,7 @@ ret
 .deleteDoor:
     call enemy_deleteSelf_farCall ; Delete self
     ; Set enemy spawn flag to dead
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
 ret ;}
 
@@ -7187,7 +7172,7 @@ enAI_metroidStinger: ;{ 02:6B83
     .else:
         ; Delete self
         call enemy_deleteSelf_farCall
-        ld a, $02
+        ld a, enemySpawnFlag_02
         ldh [hEnemy.spawnFlag], a
         ; Unfreeze Samus
         xor a
@@ -7232,7 +7217,7 @@ enAI_hatchingAlpha: ;{ 02:6BB2
     ld b, a
     ; Jump to quickIntro if we've already seen this Metroid
     ldh a, [hEnemy.spawnFlag]
-    cp $04
+    cp enemySpawnFlag_04
         jr z, enAI_alphaMetroid.checkIfInRange
     ld c, a
 ; Fancy intro
@@ -7304,7 +7289,7 @@ enAI_alphaMetroid: ;{ 02:6C44
     and a
         jp nz, enAI_hatchingAlpha ; Jump to actual AI is here, for some reason
     ; Check for before it attacks
-    ld a, $04
+    ld a, enemySpawnFlag_04
     ldh [hEnemy.spawnFlag], a
 .checkIfInRange: ; Jump from hatchingAlpha
     ld a, SPRITE_ALPHA_1 ; $A3 ; Alpha metroid
@@ -7500,7 +7485,7 @@ ret
     ld a, $0f
     ld [songRequest], a
 
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ld [metroid_fightActive], a
     ldh [hEnemy.spawnFlag], a
     ; Adjust Metroid counts
@@ -7525,7 +7510,7 @@ ret
 .startFight:
     ld hl, hEnemy.spriteType
     ld [hl], SPRITE_ALPHA_1 ; $A3
-    ld a, $04
+    ld a, enemySpawnFlag_04
     ldh [hEnemy.spawnFlag], a
     xor a
     ld [cutsceneActive], a
@@ -7889,7 +7874,7 @@ ret
 
 .despawn: ; Delete self (don't save it)
     call enemy_deleteSelf_farCall
-    ld a, $ff
+    ld a, enemySpawnFlag_ff
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -7905,7 +7890,7 @@ ret
         jp nz, .checkIfHurt
 
     ldh a, [hEnemy.spawnFlag]
-    cp $04 ; Check if we've already seen this one
+    cp enemySpawnFlag_04 ; Check if we've already seen this one
         jr z, .quickIntro ; Quick entrance
     and $0f ; Check if killed (?)
         jr z, .despawn ; Despawn self
@@ -7988,14 +7973,14 @@ ret
     inc a
     ld [metroid_state], a
     ; Set spawn flag to "seen"
-    ld a, $04
+    ld a, enemySpawnFlag_04
     ldh [hEnemy.spawnFlag], a
 ret
 
 
 .checkIfHurt:
     ldh a, [hEnemy.spawnFlag]
-    cp $05
+    cp enemySpawnFlag_05
         ret z
     ; Check if a Gamma projectile
     and $0f
@@ -8148,7 +8133,7 @@ ret
     ; Play "killed metroid" jingle
     ld a, $0f
     ld [songRequest], a
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ld [metroid_fightActive], a
     ldh [hEnemy.spawnFlag], a
     ; Adjust Metroid counts
@@ -8252,7 +8237,7 @@ ret
         ld de, .projectileHeader
         call enemy_createLinkForChildObject
         call enemy_spawnObject.shortHeader
-        ld a, $05
+        ld a, enemySpawnFlag_05
         ldh [hEnemy.spawnFlag], a
         xor a
         ldh [hEnemy.counter], a
@@ -8314,7 +8299,7 @@ ret
                 ret
         .else_N:
             call enemy_deleteSelf_farCall
-            ld a, $ff
+            ld a, enemySpawnFlag_ff
             ldh [hEnemy.spawnFlag], a
             ret
 ;}
@@ -8382,19 +8367,6 @@ enemy_spawnObject: ;{ Procedure has two entry points
     inc [hl]
 ret
 ;}
-
-; Unused partner function to enemy_createLinkForChildObject
-;  enemy_deleteSelf in bank 3 handles this stuff instead
-enemy_getAddressOfParentObject: ;{ 02:7269 - Unused
-    ld h, HIGH(enemyDataSlots)
-    ldh a, [hEnemy.spawnFlag]
-    bit 4, a
-    jr z, .endIf
-        sub $10
-        inc h
-    .endIf:
-    ld l, a
-ret
 ;}
 
 ;------------------------------------------------------------------------------
@@ -8402,7 +8374,7 @@ ret
 enAI_zetaMetroid: ;{ 02:7276
     call enemy_getSamusCollisionResults
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jp z, .fireball
     ; Force zeta to say onscreen
     ld a, [metroid_state]
@@ -8443,7 +8415,7 @@ ret
     ld b, a
     ; Check if we've seen this zeta before
     ldh a, [hEnemy.spawnFlag]
-    cp $04
+    cp enemySpawnFlag_04
         jr z, .quickIntro
     ld c, a
 ; Fancy intro stuff
@@ -8602,7 +8574,7 @@ jr .standardAction
         ret nc
     ; Spit fireball, move to next state
     call .spawnFireball
-    ld a, $05
+    ld a, enemySpawnFlag_05
     ldh [hEnemy.spawnFlag], a
     ld a, $04
     ld [metroid_state], a
@@ -8712,7 +8684,7 @@ ret
     ld a, $0f
     ld [songRequest], a
     
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ld [metroid_fightActive], a
     ldh [hEnemy.spawnFlag], a
     ; Adjust metroid counts
@@ -8792,7 +8764,7 @@ ret
     .else_K:
         ; Delete self
         call enemy_deleteSelf_farCall
-        ld a, $ff
+        ld a, enemySpawnFlag_ff
         ldh [hEnemy.spawnFlag], a
         ret
 ; end proc
@@ -8840,7 +8812,7 @@ ret
         ; Return to state 3
         ld a, $03
         ld [metroid_state], a
-        ld a, $04
+        ld a, enemySpawnFlag_04
         ldh [hEnemy.spawnFlag], a
         ld a, SPRITE_ZETA_5 ; $B7
         ldh [hEnemy.spriteType], a
@@ -8854,7 +8826,7 @@ ret
     ld a, $10
     ldh [hEnemy.counter], a
     ldh [hEnemy.state], a
-    ld a, $04
+    ld a, enemySpawnFlag_04
     ldh [hEnemy.spawnFlag], a
     xor a
     ld [cutsceneActive], a
@@ -8880,7 +8852,7 @@ ret
             ret c
         ; Despawn
         call enemy_deleteSelf_farCall
-        ld a, $02
+        ld a, enemySpawnFlag_02
         ldh [hEnemy.spawnFlag], a
         ld a, $02
         ld [metroid_state], a
@@ -9060,7 +9032,7 @@ ret
 enAI_omegaMetroid: ;{ 02:7631
     call enemy_getSamusCollisionResults
     ldh a, [hEnemy.spawnFlag]
-    cp $06
+    cp enemySpawnFlag_06
         jp z, .fireball
     ; For omega to stay onscreen
     ld a, [metroid_state]
@@ -9195,7 +9167,7 @@ ret
     ld a, $0f
     ld [songRequest], a
     ; Adjust flags
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ld [metroid_fightActive], a
     ldh [hEnemy.spawnFlag], a
     ; Adjust Metroid counts
@@ -9415,7 +9387,7 @@ ret
     call .spawnFireball
     ld a, $02
     ld [metroid_state], a
-    ld a, $05
+    ld a, enemySpawnFlag_05
     ldh [hEnemy.spawnFlag], a
     ld a, SPRITE_OMEGA_3 ; $C1
     ldh [hEnemy.spriteType], a
@@ -9511,7 +9483,7 @@ ret
 
 .fireballDelete:
     call enemy_deleteSelf_farCall
-    ld a, $ff
+    ld a, enemySpawnFlag_ff
     ldh [hEnemy.spawnFlag], a
     ld hl, metroid_state
     ld a, [hl]
@@ -9524,7 +9496,7 @@ ret
 
 .tryStartingFight:
     ldh a, [hEnemy.spawnFlag]
-    cp $04
+    cp enemySpawnFlag_04
         jp z, .quickIntro
     ; Check if cutscene active
     ld a, [cutsceneActive]
@@ -9649,7 +9621,7 @@ ret
     ; Increment state to 1
     inc a
     ld [metroid_state], a
-    ld a, $04
+    ld a, enemySpawnFlag_04
     ldh [hEnemy.spawnFlag], a
 ret
 
@@ -9716,7 +9688,7 @@ ret
     ; Set sprite type, SFX, and state
     ld a, SPRITE_OMEGA_5 ; $C3
     ldh [hEnemy.spriteType], a
-    ld a, sfx_square1_2D
+    ld a, sfx_square1_beamDink
     ld [sfxRequest_square1], a
     ld a, $05
     ld [metroid_state], a
@@ -9942,7 +9914,7 @@ ret
     ld [larva_bombState], a
     ld [larva_latchState], a
     ; Set spawn flag to dead
-    ld a, $02
+    ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
     ; Prep explosion
     ld a, $10
@@ -10123,7 +10095,7 @@ ret
 
 .case_0: ; case 0 - Waiting
     ldh a, [hEnemy.spawnFlag]
-    cp $04
+    cp enemySpawnFlag_04
     jr z, .else_A
         call .animateFlash
         ; Check if Samus is in range
@@ -10169,7 +10141,7 @@ ret
         ; Sure, why not?
         ld hl, metroid_fightActive
         inc [hl]
-        ld a, $04
+        ld a, enemySpawnFlag_04
         ldh [hEnemy.spawnFlag], a
         ld a, sfx_noise_babyMetroidClearingBlock
         ld [sfxRequest_noise], a
