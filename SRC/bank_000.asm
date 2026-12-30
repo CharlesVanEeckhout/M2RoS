@@ -558,7 +558,7 @@ gameMode_LoadA: ;{ 00:03B5
 
     ld a, $01
     ld [queen_roomFlag], a
-    ld a, $ff
+    ld a, samusWeapon_inactive
     ld [collision_weaponType], a
     
     ; Clear respawning block table
@@ -4377,7 +4377,7 @@ collision_checkSpiderSet: ;{ 00:1A42
     ld [tileX], a
     ; I don't know why this doesn't just use collision_checkSpiderPoint,
     ;  unless it's to minimize the damage from the acid
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
     jr nc, .else_D
@@ -4422,7 +4422,7 @@ samus_tryStanding: ;{ 00:1B37
     ldh a, [hSamusYPixel]
     add OAM_Y_OFS + samusOriginY_toStandCheck
     ld [tileY], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
         ret c
@@ -4430,7 +4430,7 @@ samus_tryStanding: ;{ 00:1B37
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toRight
     ld [tileX], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
         ret c
@@ -4447,7 +4447,7 @@ samus_groundUnmorph_cont: ;{ 00:1B6B - Unmorph on ground, continued
     ldh a, [hSamusYPixel]
     add OAM_Y_OFS + samusOriginY_toCrouchCheck
     ld [tileY], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ; Check if solid
     ld hl, samusSolidityIndex
     cp [hl]
@@ -4456,7 +4456,7 @@ samus_groundUnmorph_cont: ;{ 00:1B6B - Unmorph on ground, continued
         ldh a, [hSamusXPixel]
         add OAM_X_OFS + samusOriginX_toRight
         ld [tileX], a
-        call samus_getTileIndex
+        call getTileIndex.samus
         ; Check if solid
         ld hl, samusSolidityIndex
         cp [hl]
@@ -4500,7 +4500,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toLeft
     ld [tileX], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
         jr c, .exit
@@ -4508,7 +4508,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toRight
     ld [tileX], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
         jr c, .exit
@@ -4520,7 +4520,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toLeft
     ld [tileX], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
         jr c, .exit
@@ -4528,7 +4528,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toRight
     ld [tileX], a
-    call samus_getTileIndex
+    call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
         jr c, .exit
@@ -4977,12 +4977,12 @@ collision_samusHorizontal: ;{ Has two entry points (left and right)
                     ld a, [hl]
                     cp $80
                     jr z, .endIf_E
-                        ; Test 5th pointh
+                        ; Test 5th point
                         ld b, a
                         ldh a, [hSamusYPixel]
                         add b
                         ld [tileY], a
-                        call samus_getTileIndex
+                        call getTileIndex.samus
                         ld hl, samusSolidityIndex
                         cp [hl]
                             jr c, .exit
@@ -4993,7 +4993,7 @@ collision_samusHorizontal: ;{ Has two entry points (left and right)
                     ldh a, [hSamusYPixel]
                     add b
                     ld [tileY], a
-                    call samus_getTileIndex
+                    call getTileIndex.samus
                     ld hl, samusSolidityIndex
                     cp [hl]
                         jr c, .exit
@@ -5004,7 +5004,7 @@ collision_samusHorizontal: ;{ Has two entry points (left and right)
                 ldh a, [hSamusYPixel]
                 add b
                 ld [tileY], a
-                call samus_getTileIndex
+                call getTileIndex.samus
                 ld hl, samusSolidityIndex
                 cp [hl]
                     jr c, .exit
@@ -5015,7 +5015,7 @@ collision_samusHorizontal: ;{ Has two entry points (left and right)
             ldh a, [hSamusYPixel]
             add b
             ld [tileY], a
-            call samus_getTileIndex
+            call getTileIndex.samus
             ld hl, samusSolidityIndex
             cp [hl]
                 jr c, .exit
@@ -5026,7 +5026,7 @@ collision_samusHorizontal: ;{ Has two entry points (left and right)
         ldh a, [hSamusYPixel]
         add b
         ld [tileY], a
-        call samus_getTileIndex
+        call getTileIndex.samus
         ld hl, samusSolidityIndex
         cp [hl]
             jr c, .exit
@@ -5066,7 +5066,7 @@ collision_samusTop: ;{ 00:1E88
     add b
     ld [tileY], a
     ; Perform collision check
-    call samus_getTileIndex
+    call getTileIndex.samus
 
     ; Perform compare operation to set the carry flag if applicable
     ld hl, samusSolidityIndex
@@ -5114,7 +5114,7 @@ collision_samusTop: ;{ 00:1E88
     add OAM_X_OFS + samusOriginX_toRight
     ld [tileX], a
     ; Perform collision check
-    call samus_getTileIndex
+    call getTileIndex.samus
     
     ; Perform compare operation to set the carry flag if applicable
     ld hl, samusSolidityIndex
@@ -5176,7 +5176,7 @@ collision_samusBottom: ;{ 00:1F0F
         ld a, h
         ld [collision_pEnemyHigh], a
         ; Save weapon type as "touch"
-        ld a, $20
+        ld a, samusWeapon_touch
         ld [collision_weaponType], a
         ; Exit
         jp .exit
@@ -5193,7 +5193,7 @@ collision_samusBottom: ;{ 00:1F0F
     ld [tileY], a
     
     ; Perform collision check
-    call samus_getTileIndex
+    call getTileIndex.samus
     
     ; Perform compare operation to set the carry flag if applicable
     ld hl, samusSolidityIndex
@@ -5253,7 +5253,7 @@ collision_samusBottom: ;{ 00:1F0F
     ld [tileX], a
     
     ; Perform collision check
-    call samus_getTileIndex
+    call getTileIndex.samus
     
     ; Perform compare operation to set the carry flag if applicable
     ld hl, samusSolidityIndex
@@ -5317,14 +5317,13 @@ ret ;}
 ; Used by main Spider Ball collision function
 collision_checkSpiderPoint: ;{ 00:1FBF
     ; Perform collision check on tile specied by the caller
-    call samus_getTileIndex
+    call getTileIndex.samus
     
-    ; Go to noHit branch if not solid
+    ; push whether solid or not (carry) for return
     ld hl, samusSolidityIndex
     cp [hl]
-        jr nc, .noHit
+    push af
 
-; Collision occurred
     ; Load collision properties from table
     ld h, HIGH(collisionArray)
     ld l, a
@@ -5332,96 +5331,20 @@ collision_checkSpiderPoint: ;{ 00:1FBF
     
     ; Check if tile is acid
     bit blockType_acid, a
-    jr z, .endIf
+    jr z, .endIf_A
         ; Set acidContactFlag
         ld a, $40 ; This is supposed to be a jump table index (behavior is unused)
         ld [acidContactFlag], a
         ld a, [acidDamageValue]
         ; Damage Samus
         call applyDamage.acid
-    .endIf:
-;exitWithHit
-    ; Set carry flag (to indicate a collision occurred)
-    scf
+    .endIf_A:
+    pop af
 ret
-
-.exitNoHit:
-    ; Clear carry flag (to indicate no collision occurred)
-    scf
-    ccf
-ret
-
-.noHit:
-    ; Load collision properties from table
-    ld h, HIGH(collisionArray)
-    ld l, a
-    ld a, [hl]
-    
-    ; Check if tile is acid
-    bit blockType_acid, a
-    jr z, .exitNoHit
-        ld a, $40 ; This is supposed to be a jump table index (behavior is unused)
-        ld [acidContactFlag], a
-        ld a, [acidDamageValue]
-        ; Damage Samus
-        call applyDamage.acid
-    jr .exitNoHit
 ;}
 ;} end of Samus BG collision functions
 
-samus_getTileIndex: ;{ 00:1FF5
-    ; Get tilemap address based on coordinates provided by the caller
-    call getTilemapAddress
 
-    ; Wait for HBlank and read once
-    .waitLoop_A:
-        ldh a, [rSTAT]
-        and STAT_MODE
-    jr nz, .waitLoop_A
-    ld b, [hl]
-
-    ; Wait for HBlank and read again
-    .waitLoop_B: ; Wait for h-blank
-        ldh a, [rSTAT]
-        and STAT_MODE
-    jr nz, .waitLoop_B
-    ld a, [hl]
-    
-    ; Combine results of the two read attempts
-    and b
-    ld b, a
-
-; Check for spike collision (presumably done here because spikes pertain to every moment direction and state)
-    ; Check if Samus is invulnerable
-    ld a, [samusInvulnerableTimer]
-    and a
-    jr nz, .endIf_B
-        ; Load collision properties from table
-        ld h, HIGH(collisionArray)
-        ld a, b
-        ld l, a
-        ld a, [hl]
-        
-        ; Check if tile is a spike
-        bit blockType_spike, a
-        jr z, .endIf_B
-            ; Play sfx
-            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
-            ld [sfxRequest_square1], a
-            ; Samus damaged flag
-            ld a, $01
-            ld [samus_hurtFlag], a
-            ; Damage boost up
-            xor a
-            ld [samus_damageBoostDirection], a
-            ; Samus damage
-            ld a, [spikeDamageValue]
-            ld [samus_damageValue], a
-    .endIf_B:
-    ; Reload tile index back to A
-    ld a, b
-ret
-;}
 
 metroidLCounterTable: ;{ 00:203B - Metroids remaining (L counter) - Value is BCD
     db $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF, $00, $00, $00, $00, $00, $00
@@ -5592,6 +5515,43 @@ getTileIndex: ;{ 00:2250 - Called by enemy routines
     ; Combine results of the two read attempts
     and b
 ret ;}
+
+.samus: ;{ 00:1FF5
+    ; Get tilemap address based on coordinates provided by the caller
+    call getTileIndex.projectile
+    ld b, a
+
+; Check for spike collision (presumably done here because spikes pertain to every moment direction and state)
+    ; Check if Samus is invulnerable
+    ld a, [samusInvulnerableTimer]
+    and a
+    jr nz, .endIf_B
+        ; Load collision properties from table
+        ld h, HIGH(collisionArray)
+        ld a, b
+        ld l, a
+        ld a, [hl]
+        
+        ; Check if tile is a spike
+        bit blockType_spike, a
+        jr z, .endIf_B
+            ; Play sfx
+            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
+            ld [sfxRequest_square1], a
+            ; Samus damaged flag
+            ld a, $01
+            ld [samus_hurtFlag], a
+            ; Damage boost up
+            xor a
+            ld [samus_damageBoostDirection], a
+            ; Samus damage
+            ld a, [spikeDamageValue]
+            ld [samus_damageValue], a
+    .endIf_B:
+    ; Reload tile index back to A
+    ld a, b
+ret
+;}
 
 main_readInput: ;{ 00:2287
     ; Select d-pad to read
@@ -5882,7 +5842,9 @@ executeDoorScript: ;{ 00:239C
         ld a, BANK(hudBaseTilemap)
         ld [vramTransfer_srcBank], a
         ; Transfer graphics
+        push hl
         call beginGraphicsTransfer
+        pop hl
         ; Set the loadSpawnFlagsRequest flag (why does zero == true for this variable?)
         xor a
         ld [loadSpawnFlagsRequest], a
@@ -6314,7 +6276,10 @@ door_loadGraphics: ;{ 00:26EB
         ldh [hVramTransfer.sizeLow], a
         ld a, $04
         ldh [hVramTransfer.sizeHigh], a
-        jp beginGraphicsTransfer
+        push hl
+        call beginGraphicsTransfer
+        pop hl
+        ret
     .else:
         ; Load source bank (and save result to save buffer as background graphics)
         ld a, [hl+]
@@ -6339,7 +6304,10 @@ door_loadGraphics: ;{ 00:26EB
         ldh [hVramTransfer.sizeLow], a
         ld a, $08
         ldh [hVramTransfer.sizeHigh], a
-        jr beginGraphicsTransfer
+        push hl
+        call beginGraphicsTransfer
+        pop hl
+        ret
 ;}
 
 ; Door script copy data routine
@@ -6650,21 +6618,6 @@ door_warp: ;{ 00:28FB
 ret
 
 .right: ;{ 00:2939
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the x coordinate of the column to be rendered
-    ldh a, [hCameraXPixel]
-    add SCREEN_WIDTH_PX / 2 + $00
-    ldh [hMapSource.xPixel], a
-    ldh a, [hCameraXScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.xScreen], a
     ; Get y coordinate of the top of the column to be rendered
     ldh a, [hCameraYPixel]
     sub SCREEN_HEIGHT_PX / 2 + $30 - 4
@@ -6673,66 +6626,22 @@ ret
     sbc $00
     and $0f
     ldh [hMapSource.yScreen], a
-    ; Render map column
-    call prepMapUpdate.column
+    
+    ld bc, SCREEN_WIDTH_PX / 2 + $00
+    call .column
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the x coordinate of the next column to be rendered
-    ldh a, [hCameraXPixel]
-    add SCREEN_WIDTH_PX / 2 + $10
-    ldh [hMapSource.xPixel], a
-    ldh a, [hCameraXScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.xScreen], a
-    ; Render map column
-    call prepMapUpdate.column
+    ld bc, SCREEN_WIDTH_PX / 2 + $10
+    call .column
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the x coordinate of the next column to be rendered
-    ldh a, [hCameraXPixel]
-    add SCREEN_WIDTH_PX / 2 + $20
-    ldh [hMapSource.xPixel], a
-    ldh a, [hCameraXScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.xScreen], a
-    ; Render map column
-    call prepMapUpdate.column
+    ld bc, SCREEN_WIDTH_PX / 2 + $20
+    call .column
     ; Get back the working pointer for the door script
     pop hl
 ret ;}
 
 .left: ;{ 00:29C4
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the x coordinate of the column to be rendered
-    ldh a, [hCameraXPixel]
-    sub SCREEN_WIDTH_PX / 2 + $10
-    ldh [hMapSource.xPixel], a
-    ldh a, [hCameraXScreen]
-    sbc $00
-    and $0f
-    ldh [hMapSource.xScreen], a
     ; Get y coordinate of the top of the column to be rendered
     ldh a, [hCameraYPixel]
     sub SCREEN_HEIGHT_PX / 2 + $30 - 4
@@ -6741,58 +6650,22 @@ ret ;}
     sbc $00
     and $0f
     ldh [hMapSource.yScreen], a
-    ; Render map column
-    call prepMapUpdate.column
+
+    ld bc, -(SCREEN_WIDTH_PX / 2 + $10)
+    call .column
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the x coordinate of the next column to be rendered
-    ldh a, [hCameraXPixel]
-    sub SCREEN_WIDTH_PX / 2 + $20
-    ldh [hMapSource.xPixel], a
-    ldh a, [hCameraXScreen]
-    sbc $00
-    and $0f
-    ldh [hMapSource.xScreen], a
-    ; Render map column
-    call prepMapUpdate.column
+    ld bc, -(SCREEN_WIDTH_PX / 2 + $20)
+    call .column
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the x coordinate of the next column to be rendered
-    ldh a, [hCameraXPixel]
-    sub SCREEN_WIDTH_PX / 2 + $30
-    ldh [hMapSource.xPixel], a
-    ldh a, [hCameraXScreen]
-    sbc $00
-    and $0f
-    ldh [hMapSource.xScreen], a
-    ; Render map column
-    call prepMapUpdate.column
+    ld bc, -(SCREEN_WIDTH_PX / 2 + $30)
+    call .column
     ; Get back the working pointer for the door script
     pop hl
 ret ;}
 
 .down: ;{ 00:2A4F - This case renders 4 rows instead of 3. Odd.
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
     ; Get x coordinate of the left of the row to be rendered
     ldh a, [hCameraXPixel]
     sub SCREEN_WIDTH_PX / 2 + $30
@@ -6801,85 +6674,26 @@ ret ;}
     sbc $00
     and $0f
     ldh [hMapSource.xScreen], a
-    ; Get the y coordinate of the row to be rendered
-    ldh a, [hCameraYPixel]
-    add SCREEN_HEIGHT_PX / 2 + $30
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+
+    ld bc, SCREEN_HEIGHT_PX / 2 + $00
+    call .row
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the y coordinate of the next row to be rendered
-    ldh a, [hCameraYPixel]
-    add SCREEN_HEIGHT_PX / 2 + $20
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+    ld bc, SCREEN_HEIGHT_PX / 2 + $10
+    call .row
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the y coordinate of the next row to be rendered
-    ldh a, [hCameraYPixel]
-    add SCREEN_HEIGHT_PX / 2 + $10
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+    ld bc, SCREEN_HEIGHT_PX / 2 + $20
+    call .row
     call waitOneFrame
-    
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the y coordinate of the next row to be rendered
-    ldh a, [hCameraYPixel]
-    add SCREEN_HEIGHT_PX / 2 + $00
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    adc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+
+    ld bc, SCREEN_HEIGHT_PX / 2 + $30
+    call .row
     ; Get back the working pointer for the door script
     pop hl
 ret ;}
 
 .up: ;{ 00:2B04
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
     ; Get x coordinate of the left of the row to be rendered
     ldh a, [hCameraXPixel]
     sub SCREEN_WIDTH_PX / 2 + $30
@@ -6888,57 +6702,58 @@ ret ;}
     sbc $00
     and $0f
     ldh [hMapSource.xScreen], a
-    ; Get the y coordinate of the row to be rendered
-    ldh a, [hCameraYPixel]
-    sub SCREEN_HEIGHT_PX / 2 + $30
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    sbc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+
+    ld bc, -(SCREEN_HEIGHT_PX / 2 + $10)
+    call .row
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the y coordinate of the next row to be rendered
-    ldh a, [hCameraYPixel]
-    sub SCREEN_HEIGHT_PX / 2 + $20
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    sbc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+    ld bc, -(SCREEN_HEIGHT_PX / 2 + $20)
+    call .row
     call waitOneFrame
     
-    ; Get level bank
-    switchBankVar [currentLevelBank]
-    ; Init mapUpdateBuffer
-    ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
-    ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
-    ; Get the y coordinate of the next row to be rendered
-    ldh a, [hCameraYPixel]
-    sub SCREEN_HEIGHT_PX / 2 + $10
-    ldh [hMapSource.yPixel], a
-    ldh a, [hCameraYScreen]
-    sbc $00
-    and $0f
-    ldh [hMapSource.yScreen], a
-    ; Render map row
-    call prepMapUpdate.row
+    ld bc, -(SCREEN_HEIGHT_PX / 2 + $30)
+    call .row
     ; Get back the working pointer for the door script
     pop hl
 ret ;}
+
+.column:
+    ; Get level bank
+    switchBankVar [currentLevelBank]
+    ; Init mapUpdateBuffer
+    ld a, LOW(mapUpdateBuffer)
+    ldh [hMapUpdate.buffPtrLow], a
+    ld a, HIGH(mapUpdateBuffer)
+    ldh [hMapUpdate.buffPtrHigh], a
+    ; Get the x coordinate of the next column to be rendered
+    ldh a, [hCameraXPixel]
+    add c
+    ldh [hMapSource.xPixel], a
+    ldh a, [hCameraXScreen]
+    adc b
+    and $0f
+    ldh [hMapSource.xScreen], a
+    ; Render map column
+    jp prepMapUpdate.column
+
+.row:
+    ; Get level bank
+    switchBankVar [currentLevelBank]
+    ; Init mapUpdateBuffer
+    ld a, LOW(mapUpdateBuffer)
+    ldh [hMapUpdate.buffPtrLow], a
+    ld a, HIGH(mapUpdateBuffer)
+    ldh [hMapUpdate.buffPtrHigh], a
+    ; Get the y coordinate of the next row to be rendered
+    ldh a, [hCameraYPixel]
+    add c
+    ldh [hMapSource.yPixel], a
+    ldh a, [hCameraYScreen]
+    adc b
+    and $0f
+    ldh [hMapSource.yScreen], a
+    ; Render map row
+    jp prepMapUpdate.row
 ;}
 
 ; Called if doorIndexLow is non-zero
@@ -7017,8 +6832,8 @@ reti ;}
 VBlank_variaAnimation: ;{ 00:2BF4
     ; Animate every other frame
     ldh a, [hFrameCounter]
-    and $01
-    jr nz, .endIf_A
+    rrca
+    jr c, .endIf_A
         ; Set HL to the source byte of the data transfer
         ld a, [vramTransfer_srcBank]
         ld [rROM2B], a
@@ -7608,7 +7423,7 @@ collision_bombOneEnemy: ;{ 00:30EA
 
 ; A collision happened
     ; Save the weapon type
-    ld a, $09
+    ld a, samusWeapon_bomb
     ld [collision_weaponType], a
     ; pop the enemy base address off the stack
     pop hl
@@ -7878,7 +7693,7 @@ collision_projectileOneEnemy: ;{ 00:31F1
 ; Special Queen Logic {
     ; If the weapon was missiles
     ld a, [weaponType]
-    cp $08
+    cp samusWeapon_missile
     jr nz, .endIf_C
         ; And if we hit the Queen's open mouth
         ldh a, [hCollision_enSprite]
@@ -8170,7 +7985,7 @@ collision_samusOneEnemy: ;{ 00:3324
     pop hl
     
     ; Save weapon type to Screw Attack
-    ld a, $10
+    ld a, samusWeapon_screwAttack
     ld [collision_weaponType], a
     ; Save enemy base pointer
     ld a, l
@@ -8252,7 +8067,7 @@ ret ;}
     ld a, h
     ld [collision_pEnemyHigh], a
     ; Set "weapon" type to touch
-    ld a, $20
+    ld a, samusWeapon_touch
     ld [collision_weaponType], a
     
     ; Set the carry flag (a solid collision occurred)
@@ -8271,7 +8086,7 @@ ret ;}
     ld a, h
     ld [collision_pEnemyHigh], a
     ; Set "weapon" type to touch
-    ld a, $20
+    ld a, samusWeapon_touch
     ld [collision_weaponType], a
     ; Clear carry flag (no solid collision occurred)
     scf
@@ -8918,9 +8733,9 @@ pickup_plasmaBeam: ;{
     call loadGraphics
     ; Set to active weapon if missiles aren't active
     ld a, [samusActiveWeapon]
-    cp $08
+    cp samusWeapon_missile
     ; Set beam
-    ld a, $04
+    ld a, samusWeapon_plasmaBeam
     ld [samusBeam], a
         jp z, handleItemPickup_end
     ld [samusActiveWeapon], a
@@ -8936,9 +8751,9 @@ pickup_iceBeam: ;{
     call loadGraphics
     ; Set to active weapon if missiles aren't active
     ld a, [samusActiveWeapon]
-    cp $08
+    cp samusWeapon_missile
     ; Set beam
-    ld a, $01
+    ld a, samusWeapon_iceBeam
     ld [samusBeam], a
         jp z, handleItemPickup_end
     ld [samusActiveWeapon], a
@@ -8953,9 +8768,9 @@ pickup_waveBeam: ;{
     call loadGraphics
     ; Set to active weapon if missiles aren't active
     ld a, [samusActiveWeapon]
-    cp $08
+    cp samusWeapon_missile
     ; Set beam
-    ld a, $02
+    ld a, samusWeapon_waveBeam
     ld [samusBeam], a
         jp z, handleItemPickup_end
     ld [samusActiveWeapon], a
@@ -8970,9 +8785,9 @@ pickup_spazer: ;{
     call loadGraphics
     ; Set to active weapon if missiles aren't active
     ld a, [samusActiveWeapon]
-    cp $08
+    cp samusWeapon_missile
     ; Set beam
-    ld a, $03
+    ld a, samusWeapon_spazer
     ld [samusBeam], a
         jp z, handleItemPickup_end
     ld [samusActiveWeapon], a
@@ -9086,7 +8901,7 @@ pickup_variaSuit: ;{
     ; Load cannon graphics if missiles are active
     ld hl, gfxInfo_cannonMissile
     ld a, [samusActiveWeapon]
-    cp $08
+    cp samusWeapon_missile
         call z, loadGraphics
     ; Load all the other patched-in graphics
     call varia_loadExtraGraphics

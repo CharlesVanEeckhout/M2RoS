@@ -325,17 +325,17 @@ inGame_saveAndLoadEnemySaveFlags: ;{ 02:418C
         ld b, $40
         .loop_B:
             ld a, [de]
-            cp $02 ; Save $02 as $02
+            cp enemySpawnFlag_02 ; Save $02 as $02
                 jr z, .saveAsIs
-            cp $fe ; Save $FE as $FE
+            cp enemySpawnFlag_fe ; Save $FE as $FE
                 jr z, .saveAsIs
-            cp $04 ; Save $04 as $FE
+            cp enemySpawnFlag_04 ; Save $04 as $FE
                 jr z, .saveAsFE
-            cp $05 ; Ignore everything else besides $05
+            cp enemySpawnFlag_05 ; Ignore everything else besides $05
                 jr nz, .ignore
             ; Save $05 as $FE
             .saveAsFE:
-                ld a, $fe
+                ld a, enemySpawnFlag_fe
             .saveAsIs:
                 ld [hl], a
             .ignore:
@@ -432,7 +432,7 @@ enemy_getDamagedOrGiveDrop: ;{ 02:4239
     ; Check if a collision was made and exit if not (?)
     ld hl, collision_weaponType
     ld a, [hl+]
-    cp $ff
+    cp samusWeapon_inactive
         ret z
     ldh a, [hEnemyWramAddrLow]
     cp [hl]
@@ -501,10 +501,8 @@ enemy_getDamagedOrGiveDrop: ;{ 02:4239
         ld [hl], $99
     .endIf_A:
 .deleteDrop:
-    call enemy_deleteSelf_farCall
     ; Kill enemy permanently if applicable
-    ld a, enemySpawnFlag_02
-    ldh [hEnemy.spawnFlag], a
+    call enemy_deleteSelf_02
     ; Clear stuff
     call .transferCollisionResults
     ld hl, enSprCollision.weaponType
@@ -660,8 +658,6 @@ jr .transferCollisionResults ; Exit
         jr z, .smallHealth
     ; Check initial health to determine drops
     ldh a, [hEnemy.maxHealth]
-    cp $fd ; If max health == $FD (only arachnus?)
-        jr z, .setExplosion
     cp $fe ; If max health == $FE (no enemies??)
         jr z, .setExplosion
     bit 0, a ; If max health is even
@@ -720,7 +716,7 @@ ret
 enemy_checkDirectionalShields: ;{ 02:43A9
     ; Exit if weapon is Wave Beam
     ld a, [collision_weaponType]
-    cp $02
+    cp samusWeapon_waveBeam
         ret z
     ld c, a
     ; Exit if enemy has no directional shielding
@@ -769,12 +765,7 @@ enemy_moveFromWramToHram: ;{ 02:43D2
     ; Copy first 15 bytes of information
     ld b, $0f
     ld de, hEnemyWorkingHram ; $FFE0
-    .loop_A:
-        ld a, [hl+]
-        ld [de], a
-        inc e
-        dec b
-    jr nz, .loop_A
+    call copyData.small
     ; Load some more things
     ld a, [hl+] ; enemyOffset + $0F
     ldh [hEnemy.yScreen], a
@@ -789,12 +780,7 @@ enemy_moveFromWramToHram: ;{ 02:43D2
     ld l, a
     ; Then load them
     ld b, $04
-    .loop_B:
-        ld a, [hl+]
-        ld [de], a
-        inc e
-        dec b
-    jr nz, .loop_B
+    call copyData.small
     ; Save backups of our coordinates
     ldh a, [hEnemy.yPos]
     ld [enemy_yPosMirror], a
@@ -1158,16 +1144,12 @@ pop af
 jp processEnemies.doneProcessingEnemy
 
 .deleteDeadEnemy: ; Delete enemy marked as dead
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_02
-    ldh [hEnemy.spawnFlag], a
+    call enemy_deleteSelf_02
 pop af
 jp processEnemies.doneProcessingEnemy
 
 .deleteProjectile: ; Delete an enemy marked as a child object
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_ff
-    ldh [hEnemy.spawnFlag], a
+    call enemy_deleteSelf_ff
 pop af
 jp processEnemies.doneProcessingEnemy
 
@@ -1627,7 +1609,7 @@ enAI_itemOrb: ;{ 02:4DD3
     call enemy_getSamusCollisionResults
     ; Exit if no collision
     ld a, [enemy_weaponType]
-    cp $ff
+    cp samusWeapon_inactive
         ret z
     ld b, a ; Save collision type to B
 
@@ -1758,10 +1740,7 @@ ret
     cp $9d ; Exit if missile refill
         ret z
     ; Delete the items
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_02 ; Set collected flag
-    ldh [hEnemy.spawnFlag], a
-ret
+    jp enemy_deleteSelf_02
 ;}
 
 ;------------------------------------------------------------------------------
@@ -1925,7 +1904,7 @@ ret
     ldh a, [hEnemy.xPos]
     ld [hl+], a
     ; Load header
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     push hl
         call enemy_spawnObject.longHeader
@@ -2088,17 +2067,16 @@ enAI_arachnus: ;{ 02:5109
     ; Check if hit
     call enemy_getSamusCollisionResults
     ld a, [enemy_weaponType]
-    cp $ff ; Exit if touching
+    ; Exit if touching
+    cp samusWeapon_inactive
         ret z
-    cp $09 ; Exit if not hit with bombs or a beam
+    ; Exit if not hit with bombs or a beam
+    cp samusWeapon_bomb
         ret nc
 ; Actually start the fight
     ; Set sprite to arachnus
     ld a, SPRITE_ARACHNUS_ROLL_1 ; $76
     ldh [hEnemy.spriteType], a
-  .nextStateAndResetJumpCounterAndUnknownVar:
-    ld a, $05
-    ld [arachnus_unknownVar], a
   .nextStateAndResetJumpCounter:
     xor a
     ld [arachnus_jumpCounter], a
@@ -2113,7 +2091,7 @@ ret
 .state_1: ; 02:5152 - State 1 - Initial Bouncing
     ld hl, .jumpSpeedTable_high
     call .jump
-        jr nz, .nextStateAndResetJumpCounterAndUnknownVar
+        jr nz, .nextStateAndResetJumpCounter
     ; Move right
     ld hl, hEnemy.xPos
     ld a, [hl]
@@ -2240,9 +2218,9 @@ ret
 .state_5: ; 02:51FB - State 5 - Attacking/Vulnerable
     call enemy_getSamusCollisionResults
     ld a, [enemy_weaponType]
-    cp $ff ; Skip ahead if nothing
+    cp samusWeapon_inactive ; Skip ahead if nothing
     jr z, .endIf_G
-        cp $09 ; Check if bomb
+        cp samusWeapon_bomb ; Check if bomb
         jr nz, .endIf_G
             ld a, INIT_SFX_NOISE_METROID_HURT
             ld [sfxRequest_noise], a
@@ -2503,26 +2481,18 @@ enAI_blobProjectile: ;{ 02:536F
 ret
 
 .done:
-    ; Clear unused variable
-    xor a
-    ld [blobThrowerBlob_unknownVar], a
     ; Check if below threshold
     ldh a, [hEnemy.generalVar]
     ld b, a
     ldh a, [hEnemy.yPos]
     cp b
-    jr nc, .else
-        ; Move down
-        inc a
-        inc a
-        ldh [hEnemy.yPos], a
-        ret
-    .else:
-        ; Delete self
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_ff
-        ldh [hEnemy.spawnFlag], a
-        ret
+    jp nc, enemy_deleteSelf_ff
+
+    ; Move down
+    inc a
+    inc a
+    ldh [hEnemy.yPos], a
+    ret
 ; end
 
 ; Bitpacked speed pairs
@@ -2959,10 +2929,7 @@ enemy_animateIce: ;{ 02:5652
             ; Kill
             ld a, INIT_SFX_NOISE_ENEMY_KILLED
             ld [sfxRequest_noise], a
-            call enemy_deleteSelf_farCall
-            ld a, enemySpawnFlag_02
-            ldh [hEnemy.spawnFlag], a
-            ret
+            jp enemy_deleteSelf_02
 ;} end branch
 
 ; Drop animation handler
@@ -2999,12 +2966,8 @@ enemy_animateDrop: ;{ 02:5692
         xor a
         ld [hl], a
         ldh [hEnemy.dropType], a
-        ; Die
-        call enemy_deleteSelf_farCall
         ; Permanently kill enemy if applicable
-        ld a, enemySpawnFlag_02
-        ldh [hEnemy.spawnFlag], a
-        ret
+        jp enemy_deleteSelf_02
 ;} end branch
 
 ; Explosion animation handler
@@ -3045,20 +3008,14 @@ ret
 ret
 
 .becomeDrop:
-    ; Special case for enemies with initial health of $FD
-    ; (only Arachnus in vanilla, but he doesn't seem to rely on it)
-    ldh a, [hEnemy.maxHealth]
-    cp $fd
-        jr z, .doNotDie
-
     ; 50% chance of dropping nothing
     ld a, [rDIV]
-    and $01
-        jr nz, .dropNothing
+    rrca
+        jp c, enemy_deleteSelf_02
 
     ldh a, [hEnemy.explosionFlag]
     and $0f
-        jr z, .dropNothing ; Case 0 - Nothing/default?
+        jp z, enemy_deleteSelf_02 ; Case 0 - Nothing/default?
     dec a
         jr z, .dropSmallHealth ; Case 1 - Small Health
     dec a
@@ -3088,14 +3045,6 @@ ret
     ldh [hEnemy.explosionFlag], a
 ret
 
-.dropNothing:
-    ; Delete self
-    call enemy_deleteSelf_farCall
-    ; Permanently kill self if applicable
-    ld a, enemySpawnFlag_02
-    ldh [hEnemy.spawnFlag], a
-ret
-
 .doNotDie:
     ; Clear variables
     xor a
@@ -3113,7 +3062,7 @@ enemy_metroidExplosion: ;{ 02:5732
     ; If an projectile, delete self
     ldh a, [hEnemy.spawnFlag]
     cp enemySpawnFlag_06
-        jr z, .deleteProjectile
+        jp z, enemy_deleteSelf_ff
     ; If not a Metroid explosion, do AI
     ldh a, [hEnemy.spriteType]
     cp SPRITE_SCREW_EXPLOSION_START ; $E2
@@ -3163,15 +3112,12 @@ enemy_metroidExplosion: ;{ 02:5732
         ld [hl+], a
         ld [hl+], a
         ld [hl], a
-        ; Delete self (permanently if possible)
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_02
-        ldh [hEnemy.spawnFlag], a
         ; Clear flags
         xor a
         ld [metroid_state], a ; Ensure we're done with this branch
         ld [cutsceneActive], a ; Unfreeze Samus
-        ret
+        ; Delete self (permanently if possible)
+        jp enemy_deleteSelf_02
     ; end if
 
     .case_1: ; Left
@@ -3180,8 +3126,7 @@ enemy_metroidExplosion: ;{ 02:5732
         ld a, [hl]
         sub $10
         ld [hl], a
-        call .forceOnscreen
-    ret
+        jp .forceOnscreen
     
     .case_2: ; Up right
         ; Move up
@@ -3195,8 +3140,7 @@ enemy_metroidExplosion: ;{ 02:5732
         ld a, [hl]
         add $10
         ld [hl], a
-        call .forceOnscreen
-    ret
+        jp .forceOnscreen
     
     .case_3: ; Down right
         ; Move down
@@ -3204,14 +3148,8 @@ enemy_metroidExplosion: ;{ 02:5732
         ld a, [hl]
         add $10
         ld [hl], a
-    jr .moveRight
+        jr .moveRight
 ; end cases
-
-.deleteProjectile:
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_ff
-    ldh [hEnemy.spawnFlag], a
-ret
 
 ; Forces explosion back onscreen
 .forceOnscreen: ; 02:57B3
@@ -3597,27 +3535,23 @@ skreek_projectileCode: ;{ 02:59A6
     ;  Note: the projectile's header sets hEnemy.counter with an initial value of $10
     ld hl, hEnemy.counter
     dec [hl]
-    jr z, .else_A
-        ld hl, hEnemy.xPos
-        ld b, $02 ; Load speed
-        ldh a, [hEnemy.attr]
-        bit B_OAM_XFLIP, a
-        jr nz, .else_B
-            ; Move left
-            ld a, [hl]
-            sub b
-            ld [hl], a
-            ret
-        .else_B:
-            ; Move right
-            ld a, [hl]
-            add b
-            ld [hl], a
-            ret
-    .else_A:
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_ff
-        ldh [hEnemy.spawnFlag], a
+    jp z, enemy_deleteSelf_ff
+
+    ld hl, hEnemy.xPos
+    ld b, $02 ; Load speed
+    ldh a, [hEnemy.attr]
+    bit B_OAM_XFLIP, a
+    jr nz, .else_B
+        ; Move left
+        ld a, [hl]
+        sub b
+        ld [hl], a
+        ret
+    .else_B:
+        ; Move right
+        ld a, [hl]
+        add b
+        ld [hl], a
         ret
 ;}
 
@@ -4029,7 +3963,7 @@ ret
     ; Move
     ld hl, hEnemy.yPos
     inc [hl]
-    call enemy_accelForwards
+    call enemy_accel.forwards
     ; Check collision
     call enCollision_down.nearSmall
     ld a, [en_bgCollisionResult]
@@ -4083,12 +4017,9 @@ ret
     .endIf_B:
 
     ; Delete self
-    call enemy_deleteSelf_farCall
     ld a, INIT_SFX_NOISE_ENEMY_EXPLOSION
     ld [sfxRequest_noise], a
-    ld a, enemySpawnFlag_ff
-    ldh [hEnemy.spawnFlag], a
-ret
+    jp enemy_deleteSelf_ff
 ;}
 
 ;------------------------------------------------------------------------------
@@ -4547,15 +4478,12 @@ enAI_pipeBug: ;{ 02:5F67
     ld a, [hl]
     cp $0a
     jr c, .endIf_A
-        ; Delete self
-        call enemy_deleteSelf_farCall
         ; Play sound
         ld a, INIT_SFX_SQUARE_1_PIPE_BUG_SPAWNER_STOP
         ld [sfxRequest_square1], a
+        ; Delete self
         ; Kill permanently if spawn number is within the saved range of $40-$7F (!)
-        ld a, enemySpawnFlag_02
-        ldh [hEnemy.spawnFlag], a
-        ret
+        jp enemy_deleteSelf_02
     .endIf_A:
     ; Increment the number of bugs we've spawned
     inc [hl]
@@ -4743,13 +4671,13 @@ ret
             ; Move left
             dec [hl]
             dec [hl]
-            call enemy_accelBackwards
+            call enemy_accel.backwards
             ret
         .else_H:
             ; Move right
             inc [hl]
             inc [hl]
-            call enemy_accelForwards
+            call enemy_accel.forwards
             ret
     .else_G:
         ; Get address of spawn flag of parent object
@@ -4780,10 +4708,7 @@ ret
             ld [hl], $01
         .endIf_J:
         ; Delete self
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_ff
-        ldh [hEnemy.spawnFlag], a
-        ret
+        jp enemy_deleteSelf_ff
 ; end state
 
 .animate: ; 02:609B
@@ -5034,7 +4959,7 @@ enAI_autrack: ;{ 02:6145
     ld [hl+], a
     ; Load data from header
     ld de, .laserHeader
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     call enemy_spawnObject.shortHeader
     
@@ -5277,7 +5202,7 @@ enAI_wallfire: ;{ 02:62B4
         ret z
     ; Check if damaged
     ld a, [enemy_weaponType]
-    cp $20 ; Touch
+    cp samusWeapon_touch
         jr nc, .normalAction
     ; Become destroyed
     ld a, SPRITE_WALLFIRE_DEAD ; $4C
@@ -5334,7 +5259,7 @@ ret
     ld [hl+], a
     ld de, .fireballHeader
     ; Set spawn flag in indicate projectile status
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     ; Spawn
     call enemy_spawnObject.shortHeader
@@ -5402,16 +5327,11 @@ ret
 .explode:
     ; Check if at end of explosion animation or not
     cp SPRITE_WALLFIRE_SHOT_4 ; $50
-    jr z, .else_D
-        ; Increment sprite type
-        inc [hl]
-        ret
-    .else_D:
-        ; Delete self
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_ff
-        ldh [hEnemy.spawnFlag], a
-        ret
+    jp z, enemy_deleteSelf_ff
+    
+    ; Increment sprite type
+    inc [hl]
+    ret
 
 .fireballHeader:
     db $00, $00, $00, $00, $00, $00, $fe, $01
@@ -5512,7 +5432,7 @@ ret
     sub $10
     ld [hl+], a
     ; Set spawn flag (to let it know it's a projectile)
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     ; Load header
     ld de, .upperCannonShotHeader
@@ -5548,7 +5468,7 @@ ret
     sub $10
     ld [hl+], a
     ; Set spawn flag (to let it know it's a projectile)
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     ; Load header
     ld de, .lowerCannonShotHeader
@@ -5655,7 +5575,7 @@ ret
     sub $08
     ld [hl+], a
     ; Set spawn flag (to let it know it's a projectile)
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     ; Load header
     ld de, .diagonalShotHeader
@@ -5678,7 +5598,7 @@ ret
     sub SPRITE_GUNZOO_DIAGSHOT_2 ; $55 ; Sprite $55
         jr z, .diagonalShotExplosion
     dec a ; Sprite $56 (SPRITE_GUNZOO_DIAGSHOT_3)
-        jr z, .projectileDelete
+        jp z, enemy_deleteSelf_ff
 
 ; Sprite $54 (SPRITE_GUNZOO_DIAGSHOT_1)
     ; Move down
@@ -5717,16 +5637,10 @@ ret
     ld [hl], a
 ret
 
-.projectileDelete:
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_ff
-    ldh [hEnemy.spawnFlag], a
-ret
-
 .horizontalShot:
     ; Check if at end of explosion
     cp SPRITE_GUNZOO_HSHOT_5 ; $5B
-        jr z, .projectileDelete
+        jp z, enemy_deleteSelf_ff
     cp SPRITE_GUNZOO_HSHOT_3 ; $59
     jr nc, .else_B
         ; Move left
@@ -5883,10 +5797,7 @@ ret
         cp $20
             ret nz
         ; Delete self
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_ff
-        ldh [hEnemy.spawnFlag], a
-        ret
+        jp enemy_deleteSelf_ff
 ; end proc
 
 .flamethrowerHeader:
@@ -5986,7 +5897,7 @@ enAI_missileBlock: ;{ 02:6622
 ; Case 0 (default state)
     ; Exit if not hit by a projectile
     ld a, [enemy_weaponType]
-    cp $20
+    cp samusWeapon_touch
         ret nc
     ld b, a
     ; Play plink sound
@@ -5994,7 +5905,7 @@ enAI_missileBlock: ;{ 02:6622
     ld [sfxRequest_square1], a
     ; Exit if not hit by a missile
     ld a, b
-    cp $08
+    cp samusWeapon_missile
         ret nz
 
     ; Clear plink sound
@@ -6069,7 +5980,7 @@ ret
     ld a, [hl]
     add $04
     ld [hl], a
-    call enemy_accelForwards ; Downwards
+    call enemy_accel.forwards ; Downwards
     ; Move block horizontally
     inc l ; HL is now x position
     ld b, $01
@@ -6094,15 +6005,8 @@ ret
     ld hl, hEnemy.spriteType
     ld a, [hl]
     cp SPRITE_SCREW_EXPLOSION_END ; $E7
-        jr z, .deleteSelf
+        jp z, enemy_deleteSelf_02
     inc [hl]
-ret
-
-.deleteSelf:
-    call enemy_deleteSelf_farCall ; Delete self
-    ; Delete self for good
-    ld a, enemySpawnFlag_02
-    ldh [hEnemy.spawnFlag], a
 ret
 
 ; Animate missile block by flipping around
@@ -6437,7 +6341,7 @@ enAI_septogg: ;{ 02:6841
     call enemy_getSamusCollisionResults ; Get sprite collision results
     ; Check if shot
     ld a, [enemy_weaponType]
-    cp $20
+    cp samusWeapon_touch
         jr nz, .goBackUp
     
     ld a, [samus_onSolidSprite]
@@ -6610,7 +6514,7 @@ enAI_flittMoving: ;{ 02:68FC
             inc [hl]
             ; Check if Samus is touching and standing on sprite
             ld a, [enemy_weaponType]
-            cp $20
+            cp samusWeapon_touch
                 ret nz
             ld a, [samus_onSolidSprite]
             and a
@@ -6642,7 +6546,7 @@ enAI_flittMoving: ;{ 02:68FC
             dec [hl]
             ; Check if Samus is touching and standing on sprite
             ld a, [enemy_weaponType]
-            cp $20
+            cp samusWeapon_touch
                 ret nz
             ld a, [samus_onSolidSprite]
             and a
@@ -6850,7 +6754,7 @@ enAI_missileDoor: ;{ 02:6A14
 
     ; Exit if not hit with a projectile
     ld a, [enemy_weaponType]
-    cp $20
+    cp samusWeapon_touch
         ret nc
 
     ld b, a
@@ -6859,7 +6763,7 @@ enAI_missileDoor: ;{ 02:6A14
     ld [sfxRequest_square1], a
     ; Exit if not hit by missile
     ld a, b
-    cp $08
+    cp samusWeapon_missile
         ret nz
 
     ; Clear plink sound
@@ -6908,7 +6812,7 @@ ret
     ld hl, hEnemy.spriteType
     ld a, [hl]
     cp SPRITE_SCREW_EXPLOSION_END ; $E7
-        jr z, .deleteDoor
+        jp z, enemy_deleteSelf_02
     inc [hl]
 ret
 
@@ -6919,228 +6823,8 @@ ret
     add $18
     ld [hl], a
 ret
-
-.deleteDoor:
-    call enemy_deleteSelf_farCall ; Delete self
-    ; Set enemy spawn flag to dead
-    ld a, enemySpawnFlag_02
-    ldh [hEnemy.spawnFlag], a
-ret ;}
-
-; Called by multiple enemies
-; Used to move enemies "forwards" (right or down) in an accelerating fashion
-; Takes HL as an argument/return
-enemy_accelForwards: ;{ 02:6A7B
-    push bc
-    push de
-        push hl
-            ; Load value from [hEnemy.generalVar], perform bounds check, and increment
-            ld bc, hEnemy.generalVar
-            ld a, [bc]
-            cp $17
-            jr z, .endIf
-                inc a
-                ld [bc], a
-            .endIf:
-            ; Load value from table
-            ld e, a
-            ld d, $00
-            ld hl, .speedTable
-            add hl, de
-            ld a, [hl]
-        pop hl
-        ; Add value of table to [hl]
-        add [hl]
-        ld [hl], a
-    pop de
-    pop bc
-ret
-
-.speedTable: ; 02:6A96 - First entry is unused
-    db $00, $00, $01, $00, $01, $00, $01, $01, $02, $01, $02, $01, $02, $02, $03, $02
-    db $03, $03, $04, $03, $04, $04, $03, $04
 ;}
 
-; Called by multiple enemies
-; Used to move enemies "forwards" (right or down) in an accelerating fashion
-; Takes HL as an argument/return
-enemy_accelBackwards: ;{ 02:6AAE
-    push bc
-    push de
-        push hl
-            ; Load value from [hEnemy.generalVar], perform bounds check, and increment
-            ld bc, hEnemy.generalVar
-            ld a, [bc]
-            cp $17
-            jr z, .endIf
-                inc a
-                ld [bc], a
-            .endIf:
-            ; Load value from table
-            ld e, a
-            ld d, $00
-            ld hl, .speedTable
-            add hl, de
-            ld a, [hl]
-        pop hl
-        ; Add value of table to [hl]
-        add [hl]
-        ld [hl], a
-    pop de
-    pop bc
-ret
-
-.speedTable: ; 02:6AC9 First entry is unused
-    db $00, $00, $ff, $00, $ff, $00, $ff, $ff, $fe, $ff, $fe, $ff, $fe, $fe, $fd, $fe
-    db $fd, $fd, $fc, $fd, $fc, $fc, $fd, $fc
-;}
-
-; Unused (?) but similar to the above routines
-; Takes HL as an argument/return
-; Seems unnecessarily complex with the separate positive/negative cases
-unknownProc_6AE1: ;{ 02:6AE1
-    push bc
-    push de
-        push hl
-            ; Load value from [hEnemy.generalVar], perform bounds check, and increment
-            ld bc, hEnemy.generalVar
-            ld a, [bc]
-            cp $17
-            jr z, .endIf_A
-                inc a
-                ld [bc], a
-            .endIf_A:
-            ; Check if value in table is negative
-            ld e, a
-            ld d, $00
-            ld hl, .unknownTable
-            add hl, de
-            bit 7, [hl]
-            jr z, .else_B
-                ; If it was negative, take the two's compliment to make it positive
-                ld a, [hl]
-                cpl
-                inc a
-                ld b, a
-                
-                pop hl
-                ; And then subtract the value from the popped HL
-                ld a, [hl]
-                sub b
-                jr .endIf_B
-            .else_B:
-                ; If it was non-negative, then add the value from the table to the popped HL
-                ld a, [hl]
-                pop hl
-                add [hl]
-            .endIf_B:
-        ; HL has been popped by this point
-    ld [hl], a
-    pop de
-    pop bc
-ret
-
-.unknownTable: ; 02:6B09
-    db $00, $FE, $FE, $FE, $FF, $FE, $FE, $FF, $FF, $FE, $FF, $FF, $FF, $00, $FF, $FF
-    db $00, $FF, $00, $00, $FF, $00, $00, $00
-;}
-
-; When used in conjunction with a child-object spawner routine,
-;  this makes a child object point to its parent
-enemy_createLinkForChildObject: ;{ 02:6B21
-    ldh a, [hEnemyWramAddrHigh]
-    cp $c6
-    jr nz, .else
-        ldh a, [hEnemyWramAddrLow]
-        jr .endIf
-    .else:
-        ldh a, [hEnemyWramAddrLow]
-        add $10
-    .endIf:
-
-    ld [enemy_tempSpawnFlag], a
-ret
-;}
-
-;------------------------------------------------------------------------------
-; Flip sprite ID (low bit)
-enemy_flipSpriteId: ;{ Procedure has 3 entry points
-    .twoFrame: ; 02:6B33 - Once every 2 frames
-        ldh a, [hEnemy_frameCounter]
-        and $01
-            ret nz
-        jr .now
-    .fourFrame: ; 02:6B3A - Once every 4 frames
-        ldh a, [hEnemy_frameCounter]
-        and $03
-            ret nz
-.now: ; 02:6B3F - Immediately
-    ld hl, hEnemy.spriteType
-    ld a, [hl]
-    xor %00000001 ;$01
-    ld [hl], a
-ret
-;}
-
-;------------------------------------------------------------------------------
-; Flip sprite ID (lowest two bits)
-enemy_flipSpriteId_2Bits: ;{ Procedure has 3 entry points
-    .fourFrame: ; 02:6B47
-        ldh a, [hEnemy_frameCounter]
-        and $03
-            ret nz
-        jr .now
-    .twoFrame: ; 02:6B47
-        ldh a, [hEnemy_frameCounter]
-        and $01
-            ret nz
-.now: ; 02:6B53 - Never called directly
-    ld hl, hEnemy.spriteType
-    ld a, [hl]
-    xor %00000011 ;$03
-    ld [hl], a
-ret
-;}
-
-;------------------------------------------------------------------------------
-; Flip sprite horizontally
-enemy_flipHorizontal: ;{ Procedure has 3 entry points
-    .twoFrame: ; 02:6B5B
-        ldh a, [hEnemy_frameCounter]
-        and $01
-            ret nz
-        jr enemy_flipHorizontal.now
-    .fourFrame: ; 02:6B5B
-        ldh a, [hEnemy_frameCounter]
-        and $03
-            ret nz
-.now: ; 02:6B62
-    ld hl, hEnemy.attr
-    ld a, [hl]
-    xor OAM_XFLIP
-    ld [hl], a
-ret
-;}
-
-;------------------------------------------------------------------------------
-; Flip sprite vertically
-enemy_flipVertical: ;{ Procedure has 3 entry points
-    .twoFrame: ; 02:6B6F
-        ldh a, [hEnemy_frameCounter]
-        and $01
-            ret nz
-        jr .now
-    .fourFrame: ; 02:6B76 - Never called
-        ldh a, [hEnemy_frameCounter]
-        and $03
-            ret nz
-.now: ; 02:6B7B - Never called directly
-    ld hl, hEnemy.attr
-    ld a, [hl]
-    xor OAM_YFLIP
-    ld [hl], a
-ret
-;}
 
 ;------------------------------------------------------------------------------
 ; Metroid stinger event
@@ -7170,14 +6854,11 @@ enAI_metroidStinger: ;{ 02:6B83
         ld [cutsceneActive], a
         ret
     .else:
-        ; Delete self
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_02
-        ldh [hEnemy.spawnFlag], a
         ; Unfreeze Samus
         xor a
         ld [cutsceneActive], a
-        ret
+        ; Delete self
+        jp enemy_deleteSelf_02
 ;}
 
 ;------------------------------------------------------------------------------
@@ -7194,9 +6875,9 @@ enAI_hatchingAlpha: ;{ 02:6BB2
         jr z, .else_B
             ; Stunned case
             call metroid_missileKnockback ; Knockback
-            call enemy_toggleVisibility ; Blink
+            call enemy_toggleVisibility.twoFrame ; Blink
             ld a, [enemy_weaponType]
-            cp $10
+            cp samusWeapon_screwAttack
                 ret nc
             ld a, INIT_SFX_SQUARE_1_BEAM_DINK
             ld [sfxRequest_square1], a
@@ -7321,11 +7002,11 @@ jr .standardAction
 
 .checkIfHurt: ; Shot reactions
     ld a, [enemy_weaponType]
-    cp $20 ; Not shot
+    cp samusWeapon_touch
         jp nc, .standardAction
-    cp $10
+    cp samusWeapon_screwAttack
         jr z, .screwReaction
-    cp $08
+    cp samusWeapon_missile
         jr z, .hurtReaction
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
     ld [sfxRequest_square1], a
@@ -7388,8 +7069,7 @@ ret
 
     call alpha_getSpeedVector_farCall ; Translate angle to velocity vector
     call .lungeMovement ; Move
-    call .animate ; Animate
-ret
+    jp .animate ; Animate
 
 .screwReaction:
     call metroid_screwReaction
@@ -7402,7 +7082,7 @@ ret
     dec [hl]
     ld a, [hl]
     and a
-        jr z, .death
+        jp z, metroid_death
     ld a, $08
     ld [alpha_stunCounter], a
     ld a, INIT_SFX_NOISE_METROID_HURT
@@ -7469,42 +7149,6 @@ ret
         set 3, [hl] ; Up
         ret
 ; end branch
-
-.death:
-    xor a
-    ldh [hEnemy.counter], a
-    ldh [hEnemy.state], a
-    ld a, $80
-    ld [metroid_state], a
-    ; Explode
-    ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
-    ldh [hEnemy.spriteType], a
-    ld a, INIT_SFX_NOISE_METROID_KILLED
-    ld [sfxRequest_noise], a
-    ; Play metroid killed jingle
-    ld a, SONG_KILLED_METROID_HEADER
-    ld [songRequest], a
-
-    ld a, enemySpawnFlag_02
-    ld [metroid_fightActive], a
-    ldh [hEnemy.spawnFlag], a
-    ; Adjust Metroid counts
-    ld hl, metroidCountReal
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ld hl, metroidCountDisplayed
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ; Metroid counter shuffle effect
-    ld a, $c0
-    ld [metroidCountShuffleTimer], a
-    ; Queue earthquake if necessary
-    call earthquakeCheck_farCall
-ret
 
 ; Appearance related branches
 .startFight:
@@ -7863,19 +7507,13 @@ enAI_gammaMetroid: ;{ 02:6F60
         jr z, .stunEnd
     ; Stunned case
     call metroid_missileKnockback ; Knockback
-    call enemy_toggleVisibility ; Blink
+    call enemy_toggleVisibility.twoFrame ; Blink
     ; When stunned, only process screw attack collision
     ld a, [enemy_weaponType]
-    cp $10
+    cp samusWeapon_screwAttack
         ret nc
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
     ld [sfxRequest_square1], a
-ret
-
-.despawn: ; Delete self (don't save it)
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_ff
-    ldh [hEnemy.spawnFlag], a
 ret
 
 .stunEnd:
@@ -7893,7 +7531,7 @@ ret
     cp enemySpawnFlag_04 ; Check if we've already seen this one
         jr z, .quickIntro ; Quick entrance
     and $0f ; Check if killed (?)
-        jr z, .despawn ; Despawn self
+        jp z, enemy_deleteSelf_ff ; Despawn self
 
     ; Fancy entrance
     ld a, [cutsceneActive]
@@ -7937,29 +7575,14 @@ ret
     ld a, SPRITE_GAMMA_1 ; $AD
     ldh [hEnemy.spriteType], a
     ; Check if Samus is in range
-    ld hl, hEnemy.xPos
-    ld a, [samus_onscreenXPos]
-    sub [hl]
-    jr nc, .endIf_C
-        cpl
-        inc a
-    .endIf_C:
-    cp $50
+    call metroid_quickIntro.check
         ret nc
 
     xor a
     ld [gamma_stunCounter], a
     inc a
     ld [metroid_state], a
-    ld a, $01
-    ld [metroid_fightActive], a
-    ; Trigger Metroid fight music
-    ld a, [songPlaying]
-    cp SONG_METROID_BATTLE_HEADER
-        ret z
-    ld a, SONG_METROID_BATTLE_HEADER
-    ld [songRequest], a
-ret
+    jp metroid_quickIntro.start
 
 .longIntroEnd:
     ; Clear [hEnemy.counter]
@@ -7987,18 +7610,18 @@ ret
     jr nz, .else_D
         call .projectileCode
         ld a, [enemy_weaponType]
-        cp $10
+        cp samusWeapon_screwAttack
             ret nc
         ld a, INIT_SFX_SQUARE_1_BEAM_DINK
         ld [sfxRequest_square1], a
         ret
     .else_D:
         ld a, [enemy_weaponType]
-        cp $20
+        cp samusWeapon_touch
             jp nc, .standardAction ; Standard action if not hit with projectile
-        cp $10
+        cp samusWeapon_screwAttack
             jr z, .screwReaction
-        cp $08
+        cp samusWeapon_missile
             jr z, .hurtReaction
         ld a, INIT_SFX_SQUARE_1_BEAM_DINK
         ld [sfxRequest_square1], a
@@ -8016,7 +7639,7 @@ ret
     dec [hl]
     ld a, [hl]
     and a
-        jp z, .death
+        jp z, metroid_death
 
     ld a, $08
     ld [gamma_stunCounter], a
@@ -8119,39 +7742,6 @@ ret
         set 3, [hl] ; Up
         ret
 ; end branch
-
-.death:
-    xor a
-    ldh [hEnemy.counter], a
-    ldh [hEnemy.state], a
-    ld a, $80
-    ld [metroid_state], a
-    ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
-    ldh [hEnemy.spriteType], a
-    ld a, INIT_SFX_NOISE_METROID_KILLED
-    ld [sfxRequest_noise], a
-    ; Play "killed metroid" jingle
-    ld a, SONG_KILLED_METROID_HEADER
-    ld [songRequest], a
-    ld a, enemySpawnFlag_02
-    ld [metroid_fightActive], a
-    ldh [hEnemy.spawnFlag], a
-    ; Adjust Metroid counts
-    ld hl, metroidCountReal
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ld hl, metroidCountDisplayed
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ; Shuffle counter and check earthquake
-    ld a, $c0
-    ld [metroidCountShuffleTimer], a
-    call earthquakeCheck_farCall
-ret
 
 .standardAction:
     ; Check knockback direction
@@ -8280,7 +7870,7 @@ ret
     .else_L:
         ldh a, [hEnemy.attr]
         bit B_OAM_YFLIP, a
-        jr nz, .else_N
+        jp nz, enemy_deleteSelf_ff
             inc [hl]
             ldh a, [hEnemy.yPos]
             sub $10
@@ -8297,11 +7887,6 @@ ret
                 add $04
                 ldh [hEnemy.xPos], a
                 ret
-        .else_N:
-            call enemy_deleteSelf_farCall
-            ld a, enemySpawnFlag_ff
-            ldh [hEnemy.spawnFlag], a
-            ret
 ;}
 
 ;------------------------------------------------------------------------------
@@ -8391,7 +7976,7 @@ enAI_zetaMetroid: ;{ 02:7276
     call .animateHurt
     ; When stunned, only process screw touch reaction
     ld a, [enemy_weaponType]
-    cp $10
+    cp samusWeapon_screwAttack
         ret nc
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
     ld [sfxRequest_square1], a
@@ -8479,14 +8064,7 @@ ret
 .quickIntro:
     ld a, SPRITE_ZETA_5 ; $B7
     ldh [hEnemy.spriteType], a
-    ld hl, hEnemy.xPos
-    ld a, [samus_onscreenXPos]
-    sub [hl]
-    jr nc, .endIf_B
-        cpl
-        inc a
-    .endIf_B:
-    cp $50
+    call metroid_quickIntro.check
         ret nc
     
     ld a, $10
@@ -8494,16 +8072,9 @@ ret
     ldh [hEnemy.state], a
     xor a
     ld [zeta_stunCounter], a
-    ld a, $01
-    ld [metroid_fightActive], a
     ld a, $03
     ld [metroid_state], a
-    ld a, [songPlaying]
-    cp SONG_METROID_BATTLE_HEADER
-        jr z, .standardAction
-    ; Play metroid fight song
-    ld a, SONG_METROID_BATTLE_HEADER
-    ld [songRequest], a
+    call metroid_quickIntro.start
 jr .standardAction
 
 .standardAction:
@@ -8587,11 +8158,11 @@ ret
 
 .checkIfHurt:
     ld a, [enemy_weaponType]
-    cp $20
+    cp samusWeapon_touch
         jp nc, .standardAction
-    cp $10
+    cp samusWeapon_screwAttack
         jr z, .screwReaction
-    cp $08
+    cp samusWeapon_missile
         jr z, .hurtReaction
 .plink:
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
@@ -8615,7 +8186,7 @@ ret
     dec [hl]
     ld a, [hl]
     and a
-        jr z, .death
+        jp z, metroid_death
 
     ld a, SPRITE_ZETA_8 ; $BA
     ldh [hEnemy.spriteType], a
@@ -8668,42 +8239,6 @@ ret
             set 3, [hl] ; Knock Zeta up
             ret
 ; end branch
-
-.death:
-    ; Set up explosion
-    xor a
-    ldh [hEnemy.counter], a
-    ldh [hEnemy.state], a
-    ld a, $80
-    ld [metroid_state], a
-    ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
-    ldh [hEnemy.spriteType], a
-    ld a, INIT_SFX_NOISE_METROID_KILLED
-    ld [sfxRequest_noise], a
-    ; Play metroid killed jingle
-    ld a, SONG_KILLED_METROID_HEADER
-    ld [songRequest], a
-    
-    ld a, enemySpawnFlag_02
-    ld [metroid_fightActive], a
-    ldh [hEnemy.spawnFlag], a
-    ; Adjust metroid counts
-    ld hl, metroidCountReal
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ld hl, metroidCountDisplayed
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ; Shuffle counter and prep earthquake
-    ld a, $c0
-    ld [metroidCountShuffleTimer], a
-    call earthquakeCheck_farCall
-ret
-
 
 .states4AndUp:
     ld a, [metroid_state]
@@ -8763,16 +8298,13 @@ ret
                 ret
     .else_K:
         ; Delete self
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_ff
-        ldh [hEnemy.spawnFlag], a
-        ret
+        jp enemy_deleteSelf_ff
 ; end proc
 
 .state5: ; Ascend
     ; Move Up
     ld hl, hEnemy.yPos
-    call enemy_accelBackwards
+    call enemy_accel.backwards
     ; Check if within $30 pixels of the top of the screen
     ld a, [hl+]
     cp $30
@@ -8846,17 +8378,14 @@ ret
         ldh [hEnemy.stunCounter], a
         ; Move downwards
         ld hl, hEnemy.yPos
-        call enemy_accelForwards
+        call enemy_accel.forwards
         ld a, [hl]
         cp $90
             ret c
         ; Despawn
-        call enemy_deleteSelf_farCall
-        ld a, enemySpawnFlag_02
-        ldh [hEnemy.spawnFlag], a
         ld a, $02
         ld [metroid_state], a
-        ret
+        jp enemy_deleteSelf_02
 ; end branch
 
 .spawnGammaHusk:
@@ -8871,7 +8400,7 @@ ret
     ldh a, [hEnemy.xPos]
     ld [hl+], a
     ld de, .gammaHuskHeader
-    ld a, $03
+    ld a, enemySpawnFlag_03
     ld [enemy_tempSpawnFlag], a
     call enemy_spawnObject.longHeader
     ; Adjust position of zeta
@@ -8944,7 +8473,7 @@ ret
     ld a, b
     ld [hl+], a
     ld de, .fireballHeader
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     call enemy_spawnObject.shortHeader
     ld a, INIT_SFX_NOISE_METROID_FIREBALL
@@ -9052,7 +8581,7 @@ enAI_omegaMetroid: ;{ 02:7631
     call enemy_flipSpriteId.now
     ; While stunned, only hit reaction is screw attack
     ld a, [enemy_weaponType]
-    cp $10
+    cp samusWeapon_screwAttack
         ret nc
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
     ld [sfxRequest_square1], a
@@ -9070,11 +8599,11 @@ ret
         jp z, .tryStartingFight
     ; Check for hit reactions
     ld a, [enemy_weaponType]
-    cp $20 ; Standard action
+    cp samusWeapon_touch
         jp nc, .standardAction
-    cp $10 ; Screw
+    cp samusWeapon_screwAttack
         jr z, .screwReaction
-    cp $08 ; Missiles
+    cp samusWeapon_missile
         jr z, .hurtReaction
 .plink:
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
@@ -9149,43 +8678,10 @@ ret
 ; end branch
 
 .death:
-    ; Clear variables
-    xor a
-    ldh [hEnemy.counter], a
-    ldh [hEnemy.state], a
-    ld [omega_waitCounter], a
-    ld [omega_chaseTimerIndex], a
-    ; Prep explosion
-    ld a, $80
-    ld [metroid_state], a
-    ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
-    ldh [hEnemy.spriteType], a
     ; Play noise
     ld a, INIT_SFX_NOISE_OMEGA_METROID_EXPLOSION
     ld [sfxRequest_noise], a
-    ; Play metroid killed jingle
-    ld a, SONG_KILLED_METROID_HEADER
-    ld [songRequest], a
-    ; Adjust flags
-    ld a, enemySpawnFlag_02
-    ld [metroid_fightActive], a
-    ldh [hEnemy.spawnFlag], a
-    ; Adjust Metroid counts
-    ld hl, metroidCountReal
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ld hl, metroidCountDisplayed
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ; Shuffle counter and check for earthquake
-    ld a, $c0
-    ld [metroidCountShuffleTimer], a
-    call earthquakeCheck_farCall
-ret
+    jp metroid_death.omega
 
 .standardAction:
     ldh a, [hEnemy.directionFlags]
@@ -9294,8 +8790,7 @@ ret
     cp b
         jr z, .closeMouth
     ; Wiggle tail with mouth open in the mean time
-    call enemy_flipSpriteId_2Bits.twoFrame
-ret
+    jp enemy_flipSpriteId_2Bits.twoFrame
 
 ; Chase Samus
 .state5:
@@ -9347,7 +8842,7 @@ ret
 .state6:
     ; Move upwards
     ld hl, hEnemy.yPos
-    call enemy_accelBackwards
+    call enemy_accel.backwards
     ; Check y pos
     ld a, [hl+]
     cp $34
@@ -9482,16 +8977,13 @@ ret
 ret
 
 .fireballDelete:
-    call enemy_deleteSelf_farCall
-    ld a, enemySpawnFlag_ff
-    ldh [hEnemy.spawnFlag], a
     ld hl, metroid_state
     ld a, [hl]
     cp $02
         ret nz
     ld a, $04
-    ld [metroid_state], a
-ret
+    ld [hl], a
+    jp enemy_deleteSelf_ff
 ; end fireball code
 
 .tryStartingFight:
@@ -9569,7 +9061,7 @@ ret
     ld a, b
     ld [hl+], a
     ld de, .fireballHeader
-    ld a, $06
+    ld a, enemySpawnFlag_06
     ld [enemy_tempSpawnFlag], a
     call enemy_spawnObject.shortHeader
 ret
@@ -9578,14 +9070,7 @@ ret
     ld a, SPRITE_OMEGA_1 ; $BF
     ldh [hEnemy.spriteType], a
     ; Check if Samus is in range
-    ld hl, hEnemy.xPos
-    ld a, [samus_onscreenXPos]
-    sub [hl]
-    jr nc, .endIf_O
-        cpl
-        inc a
-    .endIf_O:
-    cp $50
+    call metroid_quickIntro.check
         ret nc
     ; Init variables
     xor a
@@ -9598,17 +9083,9 @@ ret
     ; Increment state to 1
     inc a
     ld [metroid_state], a
-    ld a, $01
-    ld [metroid_fightActive], a
     ld a, $ff
     ldh [hEnemy.directionFlags], a
-    ; Trigger Metroid fight music
-    ld a, [songPlaying]
-    cp SONG_METROID_BATTLE_HEADER
-        ret z
-    ld a, SONG_METROID_BATTLE_HEADER
-    ld [songRequest], a
-ret
+    jp metroid_quickIntro.start
 
 .startFight:
     ; Clear counter
@@ -9696,50 +9173,6 @@ ret
 pop af
 ret
 
-.unusedProc: ; 02:7A06 - Unused movement proc
-    ld b, $05
-    ld de, hEnemy.yPos
-    ld hl, hEnemy.counter
-    inc [hl]
-    ld a, [hl]
-    dec a
-        jr z, .unusedCase_1 ; Up-left
-    dec a
-        jr z, .unusedCase_2 ; Up-right
-    dec a
-        jr z, .unusedCase_3 ; Down-right
-    ld [hl], $00
-        jr .unusedCase_4 ; Left
-
-.unusedCase_1: ; Move up
-    ld a, [de]
-    sub b
-    ld [de], a
-.unusedCase_4: ; Move left
-    inc e
-    ld a, [de]
-    sub b
-    ld [de], a
-    ret
-
-.unusedCase_2: ; Move up
-    ld a, [de]
-    sub b
-    ld [de], a
-.unusedRightBranch: ; Move right
-    inc e
-    ld a, [de]
-    add b
-    ld [de], a
-    ret
-
-.unusedCase_3: ; Move down
-    ld a, [de]
-    add b
-    ld [de], a
-    jr .unusedRightBranch
-; end unused proc
-
 .faceSamus: ; 02:7A32
     ; Compare x positions
     ld hl, hEnemy.xPos
@@ -9787,7 +9220,7 @@ enAI_normalMetroid: ;{ 02:7A4F
     call .stayAttached
     ; Unlatch if bombed
     ld a, [enemy_weaponType]
-    cp $09
+    cp samusWeapon_bomb
         ret nz
     ld hl, larva_latchState
     dec [hl]
@@ -9867,11 +9300,11 @@ ret
 
     ; Frozen shot reactions
     ld a, [enemy_weaponType]
-    cp $20 ; Touch
+    cp samusWeapon_touch
         ret nc
-    cp $08 ; Missiles
+    cp samusWeapon_missile
         jr z, .hurtReaction
-    dec a ; $01 - Ice (refreeze)
+    cp samusWeapon_iceBeam
         jp z, .freeze
     ; Plink
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
@@ -9897,7 +9330,7 @@ ret
     dec [hl]
     ld a, [hl]
     and a
-        jr z, .death
+        jp z, metroid_death.larva
     ; Animate and make sound
     ld a, $03
     ld [larva_hurtAnimCounter], a
@@ -9907,50 +9340,18 @@ ret
     ld [sfxRequest_noise], a
 ret
 
-.death:
-    ; Clear variables
-    xor a
-    ldh [hEnemy.counter], a
-    ld [larva_bombState], a
-    ld [larva_latchState], a
-    ; Set spawn flag to dead
-    ld a, enemySpawnFlag_02
-    ldh [hEnemy.spawnFlag], a
-    ; Prep explosion
-    ld a, $10
-    ldh [hEnemy.explosionFlag], a
-    ld a, INIT_SFX_NOISE_METROID_KILLED
-    ld [sfxRequest_noise], a
-    ; Adjust Metroid counts
-    ld hl, metroidCountReal
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ld hl, metroidCountDisplayed
-    ld a, [hl]
-    sub $01
-    daa
-    ld [hl], a
-    ; Shuffle counter
-    ld a, $c0
-    ld [metroidCountShuffleTimer], a
-    ; Earthquake
-    call earthquakeCheck_farCall
-ret
-
 .unfrozenActions: ; Normal shot reactions
     call .animate
     ld a, [enemy_weaponType]
-    cp $ff ; Not hit
+    cp samusWeapon_inactive
         jp z, .standardAction
-    cp $20 ; Touch
+    cp samusWeapon_touch
         jp z, .touchReaction
-    cp $10 ; Screw
+    cp samusWeapon_screwAttack
         jr z, .screwReaction
-    cp $09 ; Bomb
+    cp samusWeapon_bomb
         jr z, .bombReaction
-    dec a ; $01 - Ice
+    cp samusWeapon_iceBeam
         jr z, .freeze
     ld a, INIT_SFX_SQUARE_1_BEAM_DINK
     ld [sfxRequest_square1], a
@@ -10374,7 +9775,7 @@ ret
 ; $FF - Nothing
 enemy_getSamusCollisionResults: ;{ 02:7DA0
     ; Save null result first
-    ld a, $ff
+    ld a, samusWeapon_inactive
     ld [enemy_weaponType], a
     ld c, a
     ; Check if enCollision_pEnemy is equal to the current enemy pointer in HRAM
@@ -10445,32 +9846,236 @@ baby_keepOnscreen: ;{ 02:7DDC
         jr c, .endIf_A
             ld [hl], c
     .endIf_A:
-    
-    ; Clamp X position between B and C
-    inc l
-    ld a, [hl]
-    cp b
-    jr nc, .else_B
-        ld [hl], b
-        ret
-    .else_B:
-        cp c
-            ret c
-        ld [hl], c
-        ret
+    jr metroid_keepOnscreen.endIf
 ;} end proc
 
-enemy_toggleVisibility: ;{ 02:7DF8
-    ; Exit if the frame is odd
-    ldh a, [hEnemy_frameCounter]
-    and $01
-        ret nz
-    ; Toggle visibility
-    ld hl, hEnemy.status
+metroid_quickIntro:
+.check:
+    ; Check if Samus is in range
+    ld hl, hEnemy.xPos
+    ld a, [samus_onscreenXPos]
+    sub [hl]
+    jr nc, .endIf_A
+        cpl
+        inc a
+    .endIf_A:
+    cp $50
+ret
+.start:
+    ld a, $01
+    ld [metroid_fightActive], a
+    ; Trigger Metroid fight music
+    ld a, [songPlaying]
+    cp SONG_METROID_BATTLE_HEADER
+        ret z
+    ld a, SONG_METROID_BATTLE_HEADER
+    ld [songRequest], a
+ret
+
+metroid_death:
+    ld a, INIT_SFX_NOISE_METROID_KILLED
+    ld [sfxRequest_noise], a
+.omega:
+    ; Prep explosion
+    ld a, $80
+    ld [metroid_state], a
+    ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
+    ldh [hEnemy.spriteType], a
+    ; Play metroid killed jingle
+    ld a, SONG_KILLED_METROID_HEADER
+    ld [songRequest], a
+.larva:
+    ; Clear variables
+    xor a
+    ldh [hEnemy.counter], a
+    ldh [hEnemy.state], a
+    ld [omega_waitCounter], a
+    ld [omega_chaseTimerIndex], a
+    ld [larva_bombState], a
+    ld [larva_latchState], a
+    ; Adjust flags
+    ld a, enemySpawnFlag_02
+    ld [metroid_fightActive], a
+    ldh [hEnemy.spawnFlag], a
+    ; Adjust metroid counts
+    ld hl, metroidCountReal
     ld a, [hl]
-    xor $80
+    sub $01
+    daa
+    ld [hl], a
+    ld hl, metroidCountDisplayed
+    ld a, [hl]
+    sub $01
+    daa
+    ld [hl], a
+    ; Shuffle counter and prep earthquake
+    ld a, $c0
+    ld [metroidCountShuffleTimer], a
+    call earthquakeCheck_farCall
+ret
+
+
+; Called by multiple enemies
+; Used to move enemies "forwards" (right or down) in an accelerating fashion
+; Takes HL as an argument/return
+enemy_accel: ;{ 02:6A7B
+.common:
+    push de
+    push hl
+        ; Load value from [hEnemy.generalVar], perform bounds check, and increment
+        ld hl, hEnemy.generalVar
+        ld a, [hl]
+        cp $17
+        jr z, .endIf
+            inc a
+            ld [hl], a
+        .endIf:
+        ; Load value from table
+        ld e, a
+        ld d, $00
+        ld hl, .speedTable
+        add hl, de
+        ld a, [hl]
+    pop hl
+    pop de
+    ret
+
+.forwards:
+    ; Add value of table to [hl]
+    call .common
+    add [hl]
     ld [hl], a
 ret
+
+.backwards:
+    ; Add value of table to [hl]
+    call .common
+    sub [hl]
+    ld [hl], a
+ret
+
+.speedTable: ; 02:6A96 - First entry is unused
+    db $00, $00, $01, $00, $01, $00, $01, $01, $02, $01, $02, $01, $02, $02, $03, $02
+    db $03, $03, $04, $03, $04, $04, $03, $04
 ;}
+
+
+; When used in conjunction with a child-object spawner routine,
+;  this makes a child object point to its parent
+enemy_createLinkForChildObject: ;{ 02:6B21
+    ldh a, [hEnemyWramAddrHigh]
+    cp $c6
+    ldh a, [hEnemyWramAddrLow]
+    jr z, .endIf
+        add $10
+    .endIf:
+    ld [enemy_tempSpawnFlag], a
+ret
+;}
+
+
+enemy_toggleVisibility: ;{ 02:7DF8
+    .twoFrame:
+        ; Exit if the frame is odd
+        ldh a, [hEnemy_frameCounter]
+        rrca
+            ret c
+.now:
+    ; Toggle visibility
+    ldh a, [hEnemy.status]
+    xor $80
+    ldh [hEnemy.status], a
+ret
+;}
+
+;------------------------------------------------------------------------------
+; Flip sprite ID (low bit)
+enemy_flipSpriteId: ;{ Procedure has 3 entry points
+    .fourFrame: ; 02:6B3A - Once every 4 frames
+        ldh a, [hEnemy_frameCounter]
+        and $03
+            ret nz
+        jr .now
+    .twoFrame: ; 02:6B33 - Once every 2 frames
+        ldh a, [hEnemy_frameCounter]
+        rrca
+            ret c
+.now: ; 02:6B3F - Immediately
+    ldh a, [hEnemy.spriteType]
+    xor %00000001 ;$01
+    ldh [hEnemy.spriteType], a
+ret
+;}
+
+;------------------------------------------------------------------------------
+; Flip sprite ID (lowest two bits)
+enemy_flipSpriteId_2Bits: ;{ Procedure has 3 entry points
+    .fourFrame: ; 02:6B47
+        ldh a, [hEnemy_frameCounter]
+        and $03
+            ret nz
+        jr .now
+    .twoFrame: ; 02:6B47
+        ldh a, [hEnemy_frameCounter]
+        rrca
+            ret c
+.now: ; 02:6B53 - Never called directly
+    ldh a, [hEnemy.spriteType]
+    xor %00000011 ;$03
+    ldh [hEnemy.spriteType], a
+ret
+;}
+
+;------------------------------------------------------------------------------
+; Flip sprite horizontally
+enemy_flipHorizontal: ;{ Procedure has 3 entry points
+    .fourFrame: ; 02:6B5B
+        ldh a, [hEnemy_frameCounter]
+        and $03
+            ret nz
+        jr .now
+    .twoFrame: ; 02:6B5B
+        ldh a, [hEnemy_frameCounter]
+        rrca
+            ret c
+.now: ; 02:6B62
+    ldh a, [hEnemy.attr]
+    xor OAM_XFLIP
+    ldh [hEnemy.attr], a
+ret
+;}
+
+;------------------------------------------------------------------------------
+; Flip sprite vertically
+enemy_flipVertical: ;{ Procedure has 3 entry points
+    .fourFrame: ; 02:6B76 - Never called
+        ldh a, [hEnemy_frameCounter]
+        and $03
+            ret nz
+        jr .now
+    .twoFrame: ; 02:6B6F
+        ldh a, [hEnemy_frameCounter]
+        rrca
+            ret c
+.now: ; 02:6B7B - Never called directly
+    ldh a, [hEnemy.attr]
+    xor OAM_YFLIP
+    ldh [hEnemy.attr], a
+ret
+;}
+
+enemy_deleteSelf_ff:
+    ; Delete self
+    call enemy_deleteSelf_farCall
+    ld a, enemySpawnFlag_ff
+    ldh [hEnemy.spawnFlag], a
+    ret
+
+enemy_deleteSelf_02:
+    ; Delete self
+    call enemy_deleteSelf_farCall
+    ld a, enemySpawnFlag_02
+    ldh [hEnemy.spawnFlag], a
+    ret
 
 bank2_freespace: ; 02:7E05 - Freespace 

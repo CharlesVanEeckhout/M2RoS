@@ -68,7 +68,6 @@ blobThrower_actionTimer: ds 1 ; $C380 - Cleared in $2:4DB1. Used as index in $2:
 blobThrower_waitTimer: ds 1 ; $C381 - Timer for $2:4EA1
 blobThrower_state: ds 1 ; $C382 - Valid values are 0, 1, 2, 3
 blobThrower_facingDirection: ds 1 ; $C386 - Set to Samus is right of enemy in $2:4F87
-blobThrowerBlob_unknownVar: ds 1 ; $C387 - Clear by the Blow Thrower Projectile, but never read
 ;}
 
 temp_spriteType: ds 1 ; $C388 - Used by the Item AI to temporarily store what sprite it is.
@@ -77,7 +76,6 @@ temp_spriteType: ds 1 ; $C388 - Used by the Item AI to temporarily store what sp
 ; Arachnus variables {
 arachnus_jumpCounter: ds 1 ; $C390
 arachnus_actionTimer: ds 1 ; $C391 - Set to 20h, 10h, and 04h
-arachnus_unknownVar:  ds 1 ; $C392 - Set to 5 by Arachnus' AI but never read
 arachnus_jumpStatus:  ds 1 ; $C393 - $00 - in jump arc, $80 - At the end of an arc, $81 - At the end of the last arc
 arachnus_health:      ds 1 ; $C394 - Set by Arachnus AI
 ;}

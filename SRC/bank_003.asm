@@ -2685,14 +2685,14 @@ queenStateFunc_projectilesActive: ;{ 03:757B - Queen State $15: Projectiles out
     
     ; Check the collision type
     ld a, [collision_weaponType]
-    cp $ff
+    cp samusWeapon_inactive
         jr z, .clearCollision
-    cp $20
+    cp samusWeapon_touch
         jr z, .clearCollision
     ; Only missiles and screw can destroy these projectiles
-    cp $08
+    cp samusWeapon_missile
         jr z, .verifyCollision
-    cp $10
+    cp samusWeapon_screwAttack
         jr nz, .clearCollision
 
 .verifyCollision:
@@ -2711,7 +2711,7 @@ queenStateFunc_projectilesActive: ;{ 03:757B - Queen State $15: Projectiles out
 
 .clearCollision:
     ; Clear collision type
-    ld a, $ff
+    ld a, samusWeapon_inactive
     ld [collision_weaponType], a
     
     ; Check if any projectiles are active

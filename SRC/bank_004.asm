@@ -617,7 +617,10 @@ handleSong:
     cp SONG_COUNT
         jr nc, handleSongPlaying
 
+    ; set song
     ld [songPlaying], a
+
+    ; init stereo
     ld e, a
     ld d, $00
     ld hl, songStereoFlags
@@ -625,13 +628,11 @@ handleSong:
     ld a, [hl]
     ld [audioChannelOutputStereoFlags], a
     ldh [rNR51], a
-    ld a, [songRequest]
+
+    ; init other stuff
     ld hl, songHeaderTable
-    dec a
-    add a
-    ld c, a
-    ld b, $00
-    add hl, bc
+    add hl, de
+    add hl, de
     ld a, [hl+]
     ld h, [hl]
     ld l, a

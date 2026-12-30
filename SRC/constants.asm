@@ -73,6 +73,19 @@ def blockType_save  = 7 ;Save pillar
 ; Samus' pose constants ($D020)
 include "samus/samus_poseConstants.asm"
 
+; samus weapon
+def samusWeapon_normalBeam  = 0
+def samusWeapon_iceBeam     = 1
+def samusWeapon_waveBeam    = 2
+def samusWeapon_spazer      = 3
+def samusWeapon_plasmaBeam  = 4
+def samusWeapon_bombBeam    = 7
+def samusWeapon_missile     = 8
+def samusWeapon_bomb        = 9
+def samusWeapon_screwAttack = $10
+def samusWeapon_touch       = $20
+def samusWeapon_inactive    = $ff
+
 ; enemy constants
 def enemySpawnFlag_00 = 0
 def enemySpawnFlag_01 = 1

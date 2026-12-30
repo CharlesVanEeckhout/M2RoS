@@ -1077,7 +1077,7 @@ samusShoot: ;{ 01:4E8A
     
     ; Take a separate branch if using plasma
     ld a, [samusActiveWeapon]
-    cp $04 ; Plasma
+    cp samusWeapon_plasmaBeam
         jp z, .plasmaBranch
     
     ; Unsure why .spazerLoop: is not here
@@ -1092,7 +1092,7 @@ samusShoot: ;{ 01:4E8A
     
     ; Check if using missiles
     ld a, [samusActiveWeapon]
-    cp $08 ; Missiles
+    cp samusWeapon_missile
     jr nz, .endIf_C
         ; If so, check if we have any missiles
         ld a, [samusCurMissilesLow]
@@ -1146,7 +1146,7 @@ samusShoot: ;{ 01:4E8A
     
     ; Check if using Spazer
     ld a, [samusActiveWeapon]
-    cp $03 ; Spazer
+    cp samusWeapon_spazer
     jr nz, .endIf_E
         ; If so, loop back around if not past the last projectile slot
         ld a, l
@@ -1269,7 +1269,7 @@ getFirstEmptyProjectileSlot: ;{ 01:4FEE
     ld hl, projectileArray
     ; Missiles only use the last slot
     ld a, [samusActiveWeapon]
-    cp $08
+    cp samusWeapon_missile
     jr nz, .endIf
         ld a, (projectileArray.slotC >> 4) & $0F ;$02
         swap a
@@ -1314,7 +1314,7 @@ handleProjectiles: ;{ 01:500D
     ldh [hBeam_type], a
     ld [weaponType], a
     ; Skip to next projectile if beam is inactive
-    cp $ff
+    cp samusWeapon_inactive
         jp z, .nextProjectile
         
     ; Load direction
@@ -1337,11 +1337,11 @@ handleProjectiles: ;{ 01:500D
     
     ; Branch according to beam type
     ldh a, [hBeam_type]
-    cp $02 ; Wave
+    cp samusWeapon_waveBeam
         jp z, .waveBranch
-    cp $03 ; Spazer
+    cp samusWeapon_spazer
         jr z, .spazerBranch
-    cp $08 ; Missile
+    cp samusWeapon_missile
         jp z, .missileBranch
     jp .defaultBranch ; Default projectile (ice, power, plasma)
 
@@ -1671,7 +1671,7 @@ jp .commonBranch
         ldh [hTemp.c], a
         ; Check if Plasma beam
         ldh a, [hBeam_type]
-        cp $04
+        cp samusWeapon_plasmaBeam
         jr nz, .commonBranch
             ldh a, [hTemp.c]
             add $02 ; Default speed
@@ -1689,7 +1689,7 @@ jp .commonBranch
         ldh [hTemp.c], a
         ; Check if Plasma beam
         ldh a, [hBeam_type]
-        cp $04
+        cp samusWeapon_plasmaBeam
         jr nz, .commonBranch
             ldh a, [hTemp.c]
             sub $02 ; Default speed
@@ -1707,7 +1707,7 @@ jp .commonBranch
         ldh [hTemp.b], a
         ; Check if Plasma beam
         ldh a, [hBeam_type]
-        cp $04
+        cp samusWeapon_plasmaBeam
         jr nz, .commonBranch
             ldh a, [hTemp.b]
             sub $02 ; Default speed
@@ -1724,7 +1724,7 @@ jp .commonBranch
         ldh [hTemp.b], a
         ; Check if Plasma beam
         ldh a, [hBeam_type]
-        cp $04
+        cp samusWeapon_plasmaBeam
         jr nz, .commonBranch
             ldh a, [hTemp.b]
             add $02 ; Default speed
@@ -1788,13 +1788,13 @@ jp .commonBranch
             
             ; Special cases for different beam types
             ldh a, [hBeam_type]
-            cp $07 ; Bomb beam
+            cp samusWeapon_bombBeam
                 call z, bombBeam_layBomb
             
             ; This gives the spazer/plasma beam the wall-clip property
-            cp $03 ; Spazer
+            cp samusWeapon_spazer
                 jr z, .nextProjectile
-            cp $04 ; Plasma
+            cp samusWeapon_plasmaBeam
                 jr z, .nextProjectile
             
             ; Delete projectile (power, ice, missiles)
