@@ -47,7 +47,7 @@ loadTitleScreen: ;{ 05:408F
     ld a, LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_OFF | LCDC_BLOCK21 | LCDC_BG_9800 | LCDC_OBJ_8 | LCDC_OBJ_ON | LCDC_BG_ON
     ldh [rLCDC], a
     ; Play title music
-    ld a, $11
+    ld a, SONG_TITLE_HEADER
     ld [songRequest], a
 
     ; Set game mode to title
@@ -201,7 +201,7 @@ titleScreenRoutine: ;{ 05:4118
     cp PAD_SELECT
     jr nz, .endIf_F
         ; Play sound effect
-        ld a, sfx_square1_select
+        ld a, INIT_SFX_SQUARE_1_SELECT
         ld [sfxRequest_square1], a
         ; Toggle flag
         ld a, [title_showClearOption]
@@ -214,7 +214,7 @@ titleScreenRoutine: ;{ 05:4118
     cp PAD_RIGHT
     jr nz, .endIf_G
         ; Play sound effect
-        ld a, sfx_square1_select
+        ld a, INIT_SFX_SQUARE_1_SELECT
         ld [sfxRequest_square1], a
         ; Increment slot number
         ld a, [activeSaveSlot]
@@ -232,7 +232,7 @@ titleScreenRoutine: ;{ 05:4118
     cp PAD_LEFT
     jr nz, .endIf_H
         ; Play sound effect
-        ld a, sfx_square1_select
+        ld a, INIT_SFX_SQUARE_1_SELECT
         ld [sfxRequest_square1], a
         ; Decrement slot number
         ld a, [activeSaveSlot]
@@ -263,7 +263,7 @@ titleScreenRoutine: ;{ 05:4118
             bit B_PAD_DOWN, a
             jr z, .endIf_I
                 ; Play sound effect
-                ld a, sfx_square1_select
+                ld a, INIT_SFX_SQUARE_1_SELECT
                 ld [sfxRequest_square1], a
     .endIf_I:
 
@@ -285,11 +285,8 @@ titleScreenRoutine: ;{ 05:4118
         jr nz, .clearSaveBranch
 
     ; Play sound
-    ld a, sfx_square1_select
+    ld a, INIT_SFX_SQUARE_1_SELECT
     ld [sfxRequest_square1], a
-    ; Play Samus fanfare (made redundant later on by loadGame_samusData)
-    ld a, $12
-    ld [songRequest], a
 
     ; Initialize flag to loading a new game
     xor a
@@ -367,7 +364,7 @@ ret
 ; Clear file
 .clearSaveBranch:
     ; Play sound effect
-    ld a, sfx_noise_clearedSaveFile
+    ld a, INIT_SFX_NOISE_CLEARED_SAVE_FILE
     ld [sfxRequest_noise], a
     ; Get base address of save slot
     ; de = $A000 + (activeSaveSlot * $40)
@@ -1071,7 +1068,7 @@ prepareCredits: ;{ 05:587F
     ld a, $88
     ldh [hSamusXPixel], a
     ; Play credits music
-    ld a, $13
+    ld a, SONG_REACHED_THE_GUNSHIP_HEADER
     ld [songRequest], a
     ; Init animation state
     xor a

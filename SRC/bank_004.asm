@@ -244,7 +244,7 @@ ret
 playSongInterruption_itemGet:
 ;{
     ld [songInterruptionPlaying], a
-    ld a, song_itemGet
+    ld a, SONG_ITEM_GET_HEADER
     ld [songRequest], a
     jr playSongInterruption
 ;}
@@ -252,7 +252,7 @@ playSongInterruption_itemGet:
 playSongInterruption_missilePickup:
 ;{
     ld [songInterruptionPlaying], a
-    ld a, song_missilePickup
+    ld a, SONG_MISSILE_PICKUP_HEADER
     ld [songRequest], a
     jr playSongInterruption
 ;}
@@ -260,7 +260,9 @@ playSongInterruption_missilePickup:
 playSongInterruption_earthquake:
 ;{
     ld [songInterruptionPlaying], a
+    ld a, SONG_EARTHQUAKE_HEADER
     ld [songRequest], a
+    ; fallthrough
 ;}
 
 playSongInterruption:
@@ -334,7 +336,7 @@ finishEndingSongInterruption:
     call writeToWavePatternRam
 
     ld a, [songPlaying]
-    cp song_earthquake
+    cp SONG_EARTHQUAKE_HEADER
     jr z, .endIf
         ld a, [sfxPlayingBackup_lowHealthBeep]
         ld [sfxPlaying_lowHealthBeep], a
@@ -424,14 +426,14 @@ handleChannelSoundEffect_square1:
     cp $ff
         jp z, clearChannelSoundEffect_square1
 
-    cp sfx_square1_count
+    cp INIT_SFX_SQUARE_1_COUNT
         jr nc, .endif_sfxRequested
 
     ld a, [sfxPlaying_square1]
-    cp sfx_square1_pickedUpMissileDrop
+    cp INIT_SFX_SQUARE_1_PICKED_UP_MISSILE_DROP
         jr z, .endif_sfxRequested
 
-    cp sfx_square1_samusHealthChange
+    cp INIT_SFX_SQUARE_1_SAMUS_HEALTH_CHANGE
         jr z, .endif_sfxRequested
 
         ld a, [sfxRequest_square1]
@@ -444,7 +446,7 @@ handleChannelSoundEffect_square1:
     and a
     ret z
 
-    cp sfx_square1_count
+    cp INIT_SFX_SQUARE_1_COUNT
     jr nc, .endif_sfxPlaying
         ld hl, playbackSfxPointers_square1
         jr handleChannelSoundEffect_square2.jumpToPointerFromTable
@@ -464,7 +466,7 @@ handleChannelSoundEffect_square2:
     cp $ff
         jp z, clearChannelSoundEffect_square2
 
-    cp sfx_square2_count
+    cp INIT_SFX_SQUARE_2_COUNT
         jr nc, .endif_sfxRequested
 
     ld hl, initSfxPointers_square2
@@ -475,7 +477,7 @@ handleChannelSoundEffect_square2:
     and a
     ret z
 
-    cp sfx_square2_count
+    cp INIT_SFX_SQUARE_2_COUNT
     jr nc, .endif_sfxPlaying
         ld hl, playbackSfxPointers_square2
     .jumpToPointerFromTable:
@@ -496,21 +498,21 @@ handleChannelSoundEffect_noise:
     cp $ff
         jp z, clearChannelSoundEffect_noise
 
-    cp sfx_noise_count
+    cp INIT_SFX_NOISE_COUNT
         jr nc, .endif_sfxRequested
 
     ld a, [songPlaying]
-    cp song_earthquake
+    cp SONG_EARTHQUAKE_HEADER
     ret z
 
     ld a, [sfxPlaying_noise]
-    cp sfx_noise_metroidKilled
+    cp INIT_SFX_NOISE_METROID_KILLED
         jr z, .endif_sfxRequested
 
-    cp sfx_noise_omegaMetroidExplosion
+    cp INIT_SFX_NOISE_OMEGA_METROID_EXPLOSION
         jr z, .endif_sfxRequested
 
-    cp sfx_noise_clearedSaveFile
+    cp INIT_SFX_NOISE_CLEARED_SAVE_FILE
         jr z, .endif_sfxRequested
 
         ld a, [sfxRequest_noise]
@@ -523,7 +525,7 @@ handleChannelSoundEffect_noise:
     and a
     ret z
 
-    cp sfx_noise_count
+    cp INIT_SFX_NOISE_COUNT
     jr nc, .endif_sfxPlaying
         ld hl, playbackSfxPointers_noise
         jr handleChannelSoundEffect_square2.jumpToPointerFromTable
@@ -580,7 +582,7 @@ handleChannelSoundEffect_wave:
     ld [sfxRequest_wave], a
     ld [sfxPlaying_wave], a
     ld a, [songPlaying]
-    cp song_earthquake
+    cp SONG_EARTHQUAKE_HEADER
     ret z
 
     ld a, [songEnableOption_wave]
@@ -605,18 +607,17 @@ handleSong:
     cp $ff
         jr z, disableSoundChannels
 
-    cp song_killedMetroid
+    cp SONG_KILLED_METROID_HEADER
     jr nz, .endIf
         call clearChannelSoundEffect_square1
         call clearChannelSoundEffect_noise
         ld a, [songRequest]
     .endIf:
 
-    cp $21
+    cp SONG_COUNT
         jr nc, handleSongPlaying
 
     ld [songPlaying], a
-    dec a
     ld e, a
     ld d, $00
     ld hl, songStereoFlags
@@ -625,7 +626,7 @@ handleSong:
     ld [audioChannelOutputStereoFlags], a
     ldh [rNR51], a
     ld a, [songRequest]
-    ld hl, songDataTable
+    ld hl, songHeaderTable
     dec a
     add a
     ld c, a
@@ -663,7 +664,7 @@ handleSongPlaying:
     and a
     ret z
 
-    cp $21
+    cp SONG_COUNT
         jr nc, clearSongPlaying
 
     xor a
@@ -1122,7 +1123,7 @@ audioUnpause:
 ;{
     xor a
     ld [audioPauseSoundEffectTimer], a
-    ld a, sfx_square1_unpaused
+    ld a, INIT_SFX_SQUARE_1_UNPAUSED
     ld [sfxRequest_square1], a
     jp handleAudio_handleSongInterruptionRequest
 ;}
@@ -2126,37 +2127,38 @@ resetSongSoundChannelOptions:
 ;{
 initSfxPointers_square1:
 ;{
-    dw initSfx_square1_nothing
-    dw initSfx_square1_jumping ; 1: Jumping
-    dw initSfx_square1_hijumping ; 2: Hi-jumping
-    dw initSfx_square1_screwAttacking ; 3: Screw attacking
-    dw initSfx_square1_standingTransition ; 4: Uncrouching / turning around / landing / hurt by spike
-    dw initSfx_square1_crouchingTransition ; 5: Crouching / unmorphing
-    dw initSfx_square1_morphingTransition ; 6: Morphing
-    dw initSfx_square1_shootingBeam ; 7: Shooting beam
-    dw initSfx_square1_shootingMissile ; 8: Shooting missile
-    dw initSfx_square1_shootingIceBeam ; 9: Shooting ice beam
-    dw initSfx_square1_shootingPlasmaBeam ; Ah: Shooting plasma beam
-    dw initSfx_square1_shootingSpazerBeam ; Bh: Shooting spazer beam
-    dw initSfx_square1_pickedUpMissileDrop ; Ch: Picked up missile drop
-    dw initSfx_square1_spiderBall ; Dh: Spider ball
-    dw initSfx_square1_pickedUpSmallEnergyDrop ; Eh: Picked up small energy drop
-    dw initSfx_square1_beamDink ; Fh: Shot missile door with beam (certain enemies too)
-    dw initSfx_square1_missileDoorExploding ; 10h: Missile door exploding
-    dw initSfx_square1_11 ; 11h: ret
-    dw initSfx_square1_12 ; 12h: Empty (has duration 0)
-    dw initSfx_square1_bombLaid ; 13h: Bomb laid
-    dw initSfx_square1_pipeBugSpawnerStop ; 14h: Pipe bug spawner stop sound
-    dw initSfx_square1_select ; 15h: Option select / missile select
-    dw initSfx_square1_shootingWaveBeam ; 16h: Shooting wave beam
-    dw initSfx_square1_pickedUpLargeEnergyDrop ; 17h: Picked up large energy drop
-    dw initSfx_square1_samusHealthChange ; 18h: Samus' health changed
-    dw initSfx_square1_noMissileDudShot ; 19h: No missile dud shot
-    dw initSfx_square1_metroidScrewAttacked ; 1Ah: Screw attacked / froze metroid
-    dw initSfx_square1_metroidCry ; 1Bh: Metroid cry
-    dw initSfx_square1_saved ; 1Ch: Saved
-    dw initSfx_square1_variaSuitTransformation ; 1Dh: Varia suit transformation
-    dw initSfx_square1_unpaused ; 1Eh: Unpaused
+    tableEntry initSfx_square1_nothing
+    tableEntry initSfx_square1_jumping ; 1: Jumping
+    tableEntry initSfx_square1_hijumping ; 2: Hi-jumping
+    tableEntry initSfx_square1_screwAttacking ; 3: Screw attacking
+    tableEntry initSfx_square1_standingTransition ; 4: Uncrouching / turning around / landing / hurt by spike
+    tableEntry initSfx_square1_crouchingTransition ; 5: Crouching / unmorphing
+    tableEntry initSfx_square1_morphingTransition ; 6: Morphing
+    tableEntry initSfx_square1_shootingBeam ; 7: Shooting beam
+    tableEntry initSfx_square1_shootingMissile ; 8: Shooting missile
+    tableEntry initSfx_square1_shootingIceBeam ; 9: Shooting ice beam
+    tableEntry initSfx_square1_shootingPlasmaBeam ; Ah: Shooting plasma beam
+    tableEntry initSfx_square1_shootingSpazerBeam ; Bh: Shooting spazer beam
+    tableEntry initSfx_square1_pickedUpMissileDrop ; Ch: Picked up missile drop
+    tableEntry initSfx_square1_spiderBall ; Dh: Spider ball
+    tableEntry initSfx_square1_pickedUpSmallEnergyDrop ; Eh: Picked up small energy drop
+    tableEntry initSfx_square1_beamDink ; Fh: Shot missile door with beam (certain enemies too)
+    tableEntry initSfx_square1_missileDoorExploding ; 10h: Missile door exploding
+    tableEntry initSfx_square1_11 ; 11h: ret
+    tableEntry initSfx_square1_12 ; 12h: Empty (has duration 0)
+    tableEntry initSfx_square1_bombLaid ; 13h: Bomb laid
+    tableEntry initSfx_square1_pipeBugSpawnerStop ; 14h: Pipe bug spawner stop sound
+    tableEntry initSfx_square1_select ; 15h: Option select / missile select
+    tableEntry initSfx_square1_shootingWaveBeam ; 16h: Shooting wave beam
+    tableEntry initSfx_square1_pickedUpLargeEnergyDrop ; 17h: Picked up large energy drop
+    tableEntry initSfx_square1_samusHealthChange ; 18h: Samus' health changed
+    tableEntry initSfx_square1_noMissileDudShot ; 19h: No missile dud shot
+    tableEntry initSfx_square1_metroidScrewAttacked ; 1Ah: Screw attacked / froze metroid
+    tableEntry initSfx_square1_metroidCry ; 1Bh: Metroid cry
+    tableEntry initSfx_square1_saved ; 1Ch: Saved
+    tableEntry initSfx_square1_variaSuitTransformation ; 1Dh: Varia suit transformation
+    tableEntry initSfx_square1_unpaused ; 1Eh: Unpaused
+    def INIT_SFX_SQUARE_1_COUNT equ (@ - .) / 2
 ;}
 
 playbackSfxPointers_square1:
@@ -2199,17 +2201,17 @@ playbackSfxPointers_square1:
 initSfx_square1_jumping:
 ;{
     ld a, [sfxPlaying_square1]
-    cp sfx_square1_shootingWaveBeam
+    cp INIT_SFX_SQUARE_1_SHOOTING_WAVE_BEAM
         jp z, handleChannelSoundEffect_square1.playing
 
-    cp sfx_square1_shootingBeam
+    cp INIT_SFX_SQUARE_1_SHOOTING_BEAM
     jr c, .endIf
-        cp sfx_square1_shootingSpazerBeam
+        cp INIT_SFX_SQUARE_1_SHOOTING_SPAZER_BEAM
             jp c, handleChannelSoundEffect_square1.playing
     .endIf:
 
     ld a, [songPlaying]
-    cp song_chozoRuins
+    cp SONG_CHOZO_RUINS_HEADER
     jr z, .playShortJumpSound
         ld a, $32
         ld de, optionSets_square1.jumping_0
@@ -2224,7 +2226,7 @@ initSfx_square1_jumping:
 playbackSfx_square1_jumping:
 ;{
     ld a, [songPlaying]
-    cp song_chozoRuins
+    cp SONG_CHOZO_RUINS_HEADER
         jr z, .playingShortJumpSound
 
     call decrementChannelSoundEffectTimer_square1
@@ -2269,17 +2271,17 @@ playbackSfx_square1_jumping:
 initSfx_square1_hijumping:
 ;{
     ld a, [sfxPlaying_square1]
-    cp sfx_square1_shootingWaveBeam
+    cp INIT_SFX_SQUARE_1_SHOOTING_WAVE_BEAM
         jp z, handleChannelSoundEffect_square1.playing
 
-    cp sfx_square1_shootingBeam
+    cp INIT_SFX_SQUARE_1_SHOOTING_BEAM
     jr c, .endIf
-        cp sfx_square1_shootingSpazerBeam
+        cp INIT_SFX_SQUARE_1_SHOOTING_SPAZER_BEAM
             jp c, handleChannelSoundEffect_square1.playing
     .endIf:
 
     ld a, [songPlaying]
-    cp song_chozoRuins
+    cp SONG_CHOZO_RUINS_HEADER
     jr z, .playShortHiJumpSound
         ld a, $43
         ld de, optionSets_square1.hijumping_0
@@ -2296,7 +2298,7 @@ initSfx_square1_hijumping:
 playbackSfx_square1_hijumping:
 ;{
     ld a, [songPlaying]
-    cp song_chozoRuins
+    cp SONG_CHOZO_RUINS_HEADER
         jr z, .playingShortHiJumpSound
 
     call decrementChannelSoundEffectTimer_square1
@@ -2459,7 +2461,7 @@ playbackSfx_square1_screwAttacking:
 initSfx_square1_standingTransition:
 ;{
     ld a, [sfxPlaying_square1]
-    cp sfx_square1_standingTransition
+    cp INIT_SFX_SQUARE_1_STANDING_TRANSITION
         jp nc, handleChannelSoundEffect_square1.playing
 
     ld a, $0a
@@ -3253,7 +3255,7 @@ playbackSfx_square1_unpaused:
 rememberIfScrewAttackingSfxIsPlaying:
 ;{
     ld a, [sfxPlaying_square1]
-    cp sfx_square1_screwAttacking
+    cp INIT_SFX_SQUARE_1_SCREW_ATTACKING
         ret nz
 
     ld [resumeScrewAttackSoundEffectFlag], a
@@ -3274,7 +3276,7 @@ maybeResumeScrewAttackingSfx:
     bit itemBit_screw, a
         ret z
 
-    ld a, sfx_square1_screwAttacking
+    ld a, INIT_SFX_SQUARE_1_SCREW_ATTACKING
     ld [sfxPlaying_square1], a
     xor a
     ld [resumeScrewAttackSoundEffectFlag], a
@@ -3295,14 +3297,15 @@ playSquare1Sfx:
 ;{
 initSfxPointers_square2:
 ;{
-    dw initSfx_square2_nothing
-    dw initSfx_square2_1 ; 1: ret
-    dw initSfx_square2_2 ; 2: ret
-    dw initSfx_square2_metroidQueenCry ; 3: Metroid Queen cry
-    dw initSfx_square2_babyMetroidClearingBlock ; 4: Baby Metroid hatched / clearing blocks
-    dw initSfx_square2_babyMetroidCry ; 5: Baby Metroid cry
-    dw initSfx_square2_metroidQueenHurtCry ; 6: Metroid Queen hurt cry
-    dw initSfx_square2_automFlamethrower ; 7: Autom flamethrower
+    tableEntry initSfx_square2_nothing
+    tableEntry initSfx_square2_1 ; 1: ret
+    tableEntry initSfx_square2_2 ; 2: ret
+    tableEntry initSfx_square2_metroidQueenCry ; 3: Metroid Queen cry
+    tableEntry initSfx_square2_babyMetroidClearingBlock ; 4: Baby Metroid hatched / clearing blocks
+    tableEntry initSfx_square2_babyMetroidCry ; 5: Baby Metroid cry
+    tableEntry initSfx_square2_metroidQueenHurtCry ; 6: Metroid Queen hurt cry
+    tableEntry initSfx_square2_automFlamethrower ; 7: Autom flamethrower
+    def INIT_SFX_SQUARE_2_COUNT equ (@ - .) / 2
 ;}
 
 playbackSfxPointers_square2:
@@ -3451,33 +3454,34 @@ playSquare2Sfx:
 ;{
 initSfxPointers_noise:
 ;{
-    dw initSfx_noise_nothing
-    dw initSfx_noise_enemyShot ; 1: Enemy shot
-    dw initSfx_noise_enemyKilled ; 2: Enemy killed
-    dw initSfx_noise_enemyExplosion ; 3: Drivel / wallfire / gunzoo projectile explosion
-    dw initSfx_noise_shotBlockDestroyed ; 4: Shot block destroyed
-    dw initSfx_noise_metroidHurt ; 5: Metroid hurt
-    dw initSfx_noise_samusHurt ; 6: Samus hurt
-    dw initSfx_noise_acidDamage ; 7: Acid damage
-    dw initSfx_noise_missileDamage ; 8: Shot missile block/door with missile
-    dw initSfx_noise_metroidQueenCry ; 9: Metroid Queen cry
-    dw initSfx_noise_metroidQueenHurtCry ; Ah: Metroid Queen hurt cry
-    dw initSfx_noise_samusKilled ; Bh: Samus killed
-    dw initSfx_noise_bombDetonated ; Ch: Bomb detonated
-    dw initSfx_noise_metroidKilled ; Dh: Metroid killed
-    dw initSfx_noise_omegaMetroidExplosion ; Eh: Omega Metroid explosion
-    dw initSfx_noise_clearedSaveFile ; Fh: Cleared save file
-    dw initSfx_noise_footstep ; 10h Footsteps
-    dw initSfx_noise_enemyHitGround ; 11h: Rock icicle / drivel spit hit ground
-    dw initSfx_noise_enemyProjectileFired ; 12h: Skreek / wallfire / gunzoo projectile fired
-    dw initSfx_noise_autrackLaser ; 13h: Unused
-    dw initSfx_noise_gammaMetroidLightning ; 14h: Gamma metroid lightning
-    dw initSfx_noise_metroidFireball ; 15h: Zeta / omega metroid fireball
-    dw initSfx_noise_babyMetroidClearingBlock ; 16h: Baby Metroid hatched / clearing blocks
-    dw initSfx_noise_babyMetroidCry ; 17h: Baby Metroid cry
-    dw initSfx_noise_autrackRises ; 18h: Autrack rises
-    dw initSfx_noise_19 ; 19h: Unused
-    dw initSfx_noise_autoadJump ; 1Ah: Autoad jump
+    tableEntry initSfx_noise_nothing
+    tableEntry initSfx_noise_enemyShot ; 1: Enemy shot
+    tableEntry initSfx_noise_enemyKilled ; 2: Enemy killed
+    tableEntry initSfx_noise_enemyExplosion ; 3: Drivel / wallfire / gunzoo projectile explosion
+    tableEntry initSfx_noise_shotBlockDestroyed ; 4: Shot block destroyed
+    tableEntry initSfx_noise_metroidHurt ; 5: Metroid hurt
+    tableEntry initSfx_noise_samusHurt ; 6: Samus hurt
+    tableEntry initSfx_noise_acidDamage ; 7: Acid damage
+    tableEntry initSfx_noise_missileDamage ; 8: Shot missile block/door with missile
+    tableEntry initSfx_noise_metroidQueenCry ; 9: Metroid Queen cry
+    tableEntry initSfx_noise_metroidQueenHurtCry ; Ah: Metroid Queen hurt cry
+    tableEntry initSfx_noise_samusKilled ; Bh: Samus killed
+    tableEntry initSfx_noise_bombDetonated ; Ch: Bomb detonated
+    tableEntry initSfx_noise_metroidKilled ; Dh: Metroid killed
+    tableEntry initSfx_noise_omegaMetroidExplosion ; Eh: Omega Metroid explosion
+    tableEntry initSfx_noise_clearedSaveFile ; Fh: Cleared save file
+    tableEntry initSfx_noise_footstep ; 10h Footsteps
+    tableEntry initSfx_noise_enemyHitGround ; 11h: Rock icicle / drivel spit hit ground
+    tableEntry initSfx_noise_enemyProjectileFired ; 12h: Skreek / wallfire / gunzoo projectile fired
+    tableEntry initSfx_noise_autrackLaser ; 13h: Unused
+    tableEntry initSfx_noise_gammaMetroidLightning ; 14h: Gamma metroid lightning
+    tableEntry initSfx_noise_metroidFireball ; 15h: Zeta / omega metroid fireball
+    tableEntry initSfx_noise_babyMetroidClearingBlock ; 16h: Baby Metroid hatched / clearing blocks
+    tableEntry initSfx_noise_babyMetroidCry ; 17h: Baby Metroid cry
+    tableEntry initSfx_noise_autrackRises ; 18h: Autrack rises
+    tableEntry initSfx_noise_19 ; 19h: Unused
+    tableEntry initSfx_noise_autoadJump ; 1Ah: Autoad jump
+    def INIT_SFX_NOISE_COUNT equ $1B
 ;}
 
 playbackSfxPointers_noise:
@@ -3553,7 +3557,7 @@ initSfx_noise_shotBlockDestroyed:
 
 initSfx_noise_metroidHurt:
 ;{
-    ld a, sfx_square1_metroidCry
+    ld a, INIT_SFX_SQUARE_1_METROID_CRY
     ld [sfxRequest_square1], a
     ld a, $40
     ld de, optionSets_noise.metroidHurt_0
@@ -3635,7 +3639,7 @@ playbackSfx_noise_missileDamage:
 
 initSfx_noise_metroidQueenCry:
 ;{
-    ld a, sfx_square2_metroidQueenCry
+    ld a, INIT_SFX_SQUARE_2_METROID_QUEEN_CRY
     ld [sfxRequest_square2], a
     ld a, $40
     ld de, optionSets_noise.metroidQueenCry_0
@@ -3656,7 +3660,7 @@ playbackSfx_noise_metroidQueenCry:
 
 initSfx_noise_metroidQueenHurtCry:
 ;{
-    ld a, sfx_square2_metroidQueenHurtCry
+    ld a, INIT_SFX_SQUARE_2_METROID_QUEEN_HURT_CRY
     ld [sfxRequest_square2], a
     ld a, $40
     ld de, optionSets_noise.metroidQueenHurtCry_0
@@ -4036,7 +4040,7 @@ playbackSfx_noise_metroidFireball:
 
 initSfx_noise_babyMetroidClearingBlock:
 ;{
-    ld a, sfx_square2_babyMetroidClearingBlock
+    ld a, INIT_SFX_SQUARE_2_BABY_METROID_CLEARING_BLOCK
     ld [sfxRequest_square2], a
     ld a, $08
     ld de, optionSets_noise.babyMetroidClearingBlock
@@ -4045,7 +4049,7 @@ initSfx_noise_babyMetroidClearingBlock:
 
 initSfx_noise_babyMetroidCry:
 ;{
-    ld a, sfx_square2_babyMetroidCry
+    ld a, INIT_SFX_SQUARE_2_BABY_METROID_CRY
     ld [sfxRequest_square2], a
     ld a, $40
     ld de, optionSets_noise.babyMetroidCry
@@ -5457,44 +5461,48 @@ playWaveSfx:
 
 ; Song data:
 ;{
-songDataTable:
+songHeaderTable:
 ;{
-    dw song_babyMetroid_header
-    dw song_metroidQueenBattle_header
-    dw song_chozoRuins_header
-    dw song_mainCaves_header
-    dw song_subCaves1_header
-    dw song_subCaves2_header
-    dw song_subCaves3_header
-    dw song_finalCaves_header
-    dw song_metroidHive_header
-    dw song_itemGet_header
-    dw song_metroidQueenHallway_header
-    dw song_metroidBattle_header
-    dw song_subCaves4_header
-    dw song_earthquake_header
-    dw song_killedMetroid_header
-    dw initializeAudio.ret ; 10h: Nothing
-    dw song_title_header
-    dw song_samusFanfare_header
-    dw song_reachedTheGunship_header
-    dw song_chozoRuins_clone_header
-    dw song_mainCaves_noIntro_header
-    dw song_subCaves1_noIntro_header
-    dw song_subCaves2_noIntro_header
-    dw song_subCaves3_noIntro_header
-    dw song_finalCaves_clone_header
-    dw song_metroidHive_clone_header
-    dw song_itemGet_clone_header
-    dw song_metroidQueenHallway_clone_header
-    dw song_metroidBattle_clone_header
-    dw song_subCaves4_noIntro_header
-    dw song_metroidHive_withIntro_header
-    dw song_missilePickup_header
+    tableEntry song_nothing_header
+    tableEntry song_babyMetroid_header
+    tableEntry song_metroidQueenBattle_header
+    tableEntry song_chozoRuins_header
+    tableEntry song_mainCaves_header
+    tableEntry song_subCaves1_header
+    tableEntry song_subCaves2_header
+    tableEntry song_subCaves3_header
+    tableEntry song_finalCaves_header
+    tableEntry song_metroidHive_header
+    tableEntry song_itemGet_header
+    tableEntry song_metroidQueenHallway_header
+    tableEntry song_metroidBattle_header
+    tableEntry song_subCaves4_header
+    tableEntry song_earthquake_header
+    tableEntry song_killedMetroid_header
+    tableEntry song_nothing_clone_header ; 10h: Nothing
+    def SONG_CLONE_OFFSET equ (@ - .) / 2
+    tableEntry song_title_header
+    tableEntry song_samusFanfare_header
+    tableEntry song_reachedTheGunship_header
+    tableEntry song_chozoRuins_clone_header
+    tableEntry song_mainCaves_noIntro_header
+    tableEntry song_subCaves1_noIntro_header
+    tableEntry song_subCaves2_noIntro_header
+    tableEntry song_subCaves3_noIntro_header
+    tableEntry song_finalCaves_clone_header
+    tableEntry song_metroidHive_clone_header
+    tableEntry song_itemGet_clone_header
+    tableEntry song_metroidQueenHallway_clone_header
+    tableEntry song_metroidBattle_clone_header
+    tableEntry song_subCaves4_noIntro_header
+    tableEntry song_metroidHive_withIntro_header
+    tableEntry song_missilePickup_header
+    def SONG_COUNT equ (@ - .) / 2
 ;}
 
 songStereoFlags:
 ;{
+    db $FF
     db $FF ; 1: Baby Metroid
     db $FF ; 2: Metroid Queen battle
     db $FF ; 3: Chozo ruins

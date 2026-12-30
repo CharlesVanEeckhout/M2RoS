@@ -263,7 +263,7 @@ adjustHudValues:: ;{ 01:4A2B - Adjusts displayed health and missiles
         ldh a, [hFrameCounter]
         and $03
         jr nz, .checkMissileHighByte
-            ld a, sfx_square1_samusHealthChange
+            ld a, INIT_SFX_SQUARE_1_SAMUS_HEALTH_CHANGE
             ld [sfxRequest_square1], a
     jr .checkMissileHighByte
 
@@ -287,7 +287,7 @@ adjustHudValues:: ;{ 01:4A2B - Adjusts displayed health and missiles
         ldh a, [hFrameCounter]
         and $03
         jr nz, .checkMissileHighByte
-            ld a, sfx_square1_samusHealthChange
+            ld a, INIT_SFX_SQUARE_1_SAMUS_HEALTH_CHANGE
             ld [sfxRequest_square1], a
     ; Fallthrough to .checkMissileHighByte
 ;}
@@ -328,7 +328,7 @@ adjustHudValues:: ;{ 01:4A2B - Adjusts displayed health and missiles
     ldh a, [hFrameCounter]
     and $03
     ret nz
-        ld a, sfx_square1_pickedUpMissileDrop
+        ld a, INIT_SFX_SQUARE_1_PICKED_UP_MISSILE_DROP
         ld [sfxRequest_square1], a
 ret
 
@@ -792,7 +792,7 @@ drawSamus_run: ;{ 01:4D77 - $03: Running
         ld a, [sfxRequest_noise]
         and a
         jr nz, .endIf_B
-            ld a, sfx_noise_footstep
+            ld a, INIT_SFX_NOISE_FOOTSTEP
             ld [sfxRequest_noise], a
     .endIf_B:
 
@@ -1101,7 +1101,7 @@ samusShoot: ;{ 01:4E8A
         or b
         jr nz, .endIf_D
             ; If not, play sound effect and exit
-            ld a, sfx_square1_noMissileDudShot
+            ld a, INIT_SFX_SQUARE_1_NO_MISSILE_DUD_SHOT
             ld [sfxRequest_square1], a
             ret
         .endIf_D:
@@ -1253,15 +1253,15 @@ ret ;}
 ;} end of samusShoot
 
 beamSoundTable: ;{ 01:4FE5
-    db sfx_square1_shootingBeam ; 0: Normal
-    db sfx_square1_shootingIceBeam ; 1: Ice
-    db sfx_square1_shootingWaveBeam ; 2: Wave
-    db sfx_square1_shootingSpazerBeam ; 3: Spazer
-    db sfx_square1_shootingPlasmaBeam ; 4: Plasma
-    db sfx_square1_shootingBeam ; 5: x
-    db sfx_square1_shootingBeam ; 6: x
-    db sfx_square1_shootingBeam ; 7: x
-    db sfx_square1_shootingMissile ; 8: Missile
+    db INIT_SFX_SQUARE_1_SHOOTING_BEAM ; 0: Normal
+    db INIT_SFX_SQUARE_1_SHOOTING_ICE_BEAM ; 1: Ice
+    db INIT_SFX_SQUARE_1_SHOOTING_WAVE_BEAM ; 2: Wave
+    db INIT_SFX_SQUARE_1_SHOOTING_SPAZER_BEAM ; 3: Spazer
+    db INIT_SFX_SQUARE_1_SHOOTING_PLASMA_BEAM ; 4: Plasma
+    db INIT_SFX_SQUARE_1_SHOOTING_BEAM ; 5: x
+    db INIT_SFX_SQUARE_1_SHOOTING_BEAM ; 6: x
+    db INIT_SFX_SQUARE_1_SHOOTING_BEAM ; 7: x
+    db INIT_SFX_SQUARE_1_SHOOTING_MISSILE ; 8: Missile
 ;}
 
 getFirstEmptyProjectileSlot: ;{ 01:4FEE
@@ -2006,7 +2006,7 @@ bombBeam_layBomb: ;{ 01:53AF
     add $04
     ld [hl+], a
     ; Play sound
-    ld a, sfx_square1_bombLaid
+    ld a, INIT_SFX_SQUARE_1_BOMB_LAID
     ld [sfxRequest_square1], a
 ret ;}
 
@@ -2054,7 +2054,7 @@ samus_layBomb: ;{ 01:53D9 - Lay bombs
     add OAM_X_OFS + samusOriginX_toCenter
     ld [hl+], a
     ; Play sound
-    ld a, sfx_square1_bombLaid
+    ld a, INIT_SFX_SQUARE_1_BOMB_LAID
     ld [sfxRequest_square1], a
 ret ;}
 
@@ -2143,7 +2143,7 @@ drawBombs: ;{ 01:540E
                             call collision_bombEnemies
                             
                             ; Play explosion sound
-                            ld a, sfx_noise_bombDetonated
+                            ld a, INIT_SFX_NOISE_BOMB_DETONATED
                             ld [sfxRequest_noise], a
                             jr .nextBomb
                         .else_C:
@@ -2453,7 +2453,7 @@ destroyRespawningBlock: ;{ 01:5671
     ld a, [tileX]
     ld [hl+], a
     ; Request sound effect
-    ld a, sfx_noise_shotBlockDestroyed
+    ld a, INIT_SFX_NOISE_SHOT_BLOCK_DESTROYED
     ld [sfxRequest_noise], a
 ret ;}
 
@@ -2558,7 +2558,7 @@ destroyBlock: ;{ 01:56E9
     ld [hl], a
     
     ; Play sound
-    ld a, sfx_noise_shotBlockDestroyed
+    ld a, INIT_SFX_NOISE_SHOT_BLOCK_DESTROYED
     ld [sfxRequest_noise], a
 ret ;}
 
@@ -2838,7 +2838,7 @@ miscIngameTasks: ;{ 01:57F2
                 ; Activate earthquake
                 ld a, $ff
                 ld [earthquakeTimer], a
-                ld a, $0e
+                ld a, songInterruption_earthquake
                 ld [songInterruptionRequest], a
                 ; Special case for last metroid (Queen)
                 ld a, [metroidCountReal]
@@ -2902,7 +2902,7 @@ miscIngameTasks: ;{ 01:57F2
         ldh a, [hFrameCounter]
         and $7f
         jr nz, .else_J
-            ld a, sfx_noise_babyMetroidCry
+            ld a, INIT_SFX_NOISE_BABY_METROID_CRY
             ld [sfxRequest_noise], a
     .else_J:
 ret ;}
@@ -3726,12 +3726,12 @@ earthquake_adjustScroll: ;{ 01:79EF: Handle earthquake (called from bank 0)
             ret
         .else_B:
             ; End isolated sound effect
-            ld a, $03
+            ld a, songInterruption_end_request
             ld [songInterruptionRequest], a
             ret
     .else_A:
         ; If in Queen's room, start playing the baby metroid music
-        ld a, $01
+        ld a, SONG_BABY_METROID_HEADER
         ld [songRequest], a
         ret
 ;}
@@ -3999,7 +3999,7 @@ saveFileToSRAM: ;{ 01:7ADF
     call saveEnemyFlagsToSRAM
     
     ; Play save sound effect
-    ld a, sfx_square1_saved
+    ld a, INIT_SFX_SQUARE_1_SAVED
     ld [sfxRequest_square1], a
     
     ; Turn game mode back to main

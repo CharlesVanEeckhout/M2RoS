@@ -47,6 +47,42 @@ POINTER_DEST_DICT = {
     0x9C60: "(vramDest_queenHead+$60)"
 }
 
+SONG_NAMES = [
+    "SONG_NOTHING_HEADER",
+    "SONG_BABY_METROID_HEADER",
+    "SONG_METROID_QUEEN_BATTLE_HEADER",
+    "SONG_CHOZO_RUINS_HEADER",
+    "SONG_MAIN_CAVES_HEADER",
+    "SONG_SUB_CAVES_1_HEADER",
+    "SONG_SUB_CAVES_2_HEADER",
+    "SONG_SUB_CAVES_3_HEADER",
+    "SONG_FINAL_CAVES_HEADER",
+    "SONG_METROID_HIVE_HEADER",
+    "SONG_ITEM_GET_HEADER",
+    "SONG_METROID_QUEEN_HALLWAY_HEADER",
+    "SONG_METROID_BATTLE_HEADER",
+    "SONG_SUB_CAVES_4_HEADER",
+    "SONG_EARTHQUAKE_HEADER",
+    "SONG_KILLED_METROID_HEADER",
+    "SONG_NOTHING_CLONE_HEADER",
+    "SONG_TITLE_HEADER",
+    "SONG_SAMUS_FANFARE_HEADER",
+    "SONG_REACHED_THE_GUNSHIP_HEADER",
+    "SONG_CHOZO_RUINS_CLONE_HEADER",
+    "SONG_MAIN_CAVES_NO_INTRO_HEADER",
+    "SONG_SUB_CAVES_1_NO_INTRO_HEADER",
+    "SONG_SUB_CAVES_2_NO_INTRO_HEADER",
+    "SONG_SUB_CAVES_3_NO_INTRO_HEADER",
+    "SONG_FINAL_CAVES_CLONE_HEADER",
+    "SONG_METROID_HIVE_CLONE_HEADER",
+    "SONG_ITEM_GET_CLONE_HEADER",
+    "SONG_METROID_QUEEN_HALLWAY_CLONE_HEADER",
+    "SONG_METROID_BATTLE_CLONE_HEADER",
+    "SONG_SUB_CAVES_4_NO_INTRO_HEADER",
+    "SONG_METROID_HIVE_WITH_INTRO_HEADER",
+    "SONG_MISSILE_PICKUP_HEADER",
+]
+
 
 def extract(vanilla_rom_path):
     rom = open(vanilla_rom_path, "rb")
@@ -134,7 +170,7 @@ def extract(vanilla_rom_path):
             file_content += f"    {macro_name} {src_label}\n"
         elif door_opcode >> 4 == 0xC:
             song_index = door_opcode & 0x0F
-            file_content += f"    SONG ${song_index:X}\n"
+            file_content += f"    SONG {SONG_NAMES[song_index]}\n"
         elif door_opcode >> 4 == 0xD:
             item_index = door_opcode & 0x0F
             file_content += f"    ITEM ${item_index:X}\n"

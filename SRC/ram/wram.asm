@@ -677,40 +677,6 @@ loudLowHealthBeepTimer: ds 1 ; $CFEE - Loud low health beep timer
 ;    {
 sfxRequest_square1: ds 1 ; $CEC0 - Tone/sweep channel sound effect request
 sfxPlaying_square1: ds 1 ; $CEC1 - Tone/sweep channel sound effect playing
-; {
-    def sfx_square1_nothing                  equ $0 ; Nothing
-    def sfx_square1_jumping                  equ $1 ; Jumping
-    def sfx_square1_hijumping                equ $2 ; Hi-jumping
-    def sfx_square1_screwAttacking           equ $3 ; Screw attacking
-    def sfx_square1_standingTransition       equ $4 ; Uncrouching / turning around / landing / hurt by spike
-    def sfx_square1_crouchingTransition      equ $5 ; Crouching / unmorphing
-    def sfx_square1_morphingTransition       equ $6 ; Morphing
-    def sfx_square1_shootingBeam             equ $7 ; Shooting beam
-    def sfx_square1_shootingMissile          equ $8 ; Shooting missile
-    def sfx_square1_shootingIceBeam          equ $9 ; Shooting ice beam
-    def sfx_square1_shootingPlasmaBeam       equ $A ; Shooting plasma beam
-    def sfx_square1_shootingSpazerBeam       equ $B ; Shooting spazer beam
-    def sfx_square1_pickedUpMissileDrop      equ $C ; Picked up missile drop
-    def sfx_square1_spiderBall               equ $D ; Spider ball
-    def sfx_square1_pickedUpSmallEnergyDrop  equ $E ; Picked up small energy drop
-    def sfx_square1_beamDink                 equ $F ; Shot missile door with beam (certain enemies too)
-    def sfx_square1_missileDoorExploding     equ $10 ; Missile door exploding
-    def sfx_square1_11                       equ $11 ; Unused
-    def sfx_square1_12                       equ $12 ; Empty (has duration 0)
-    def sfx_square1_bombLaid                 equ $13 ; Bomb laid
-    def sfx_square1_pipeBugSpawnerStop       equ $14 ; Pipe bug spawner stop sound
-    def sfx_square1_select                   equ $15 ; Option select / missile select
-    def sfx_square1_shootingWaveBeam         equ $16 ; Shooting wave beam
-    def sfx_square1_pickedUpLargeEnergyDrop  equ $17 ; Picked up large energy drop
-    def sfx_square1_samusHealthChange        equ $18 ; Samus' health changed
-    def sfx_square1_noMissileDudShot         equ $19 ; No missile dud shot
-    def sfx_square1_metroidScrewAttacked     equ $1A ; Screw attacked / froze metroid
-    def sfx_square1_metroidCry               equ $1B ; Metroid cry
-    def sfx_square1_saved                    equ $1C ; Saved
-    def sfx_square1_variaSuitTransformation  equ $1D ; Varia suit transformation
-    def sfx_square1_unpaused                 equ $1E ; Unpaused
-    def sfx_square1_count                    equ $1F
-; }
 
 sfxTimer_square1: ds 1 ; $CEC3 - Tone/sweep channel sound effect timer
 samusHealthChangedOptionSetIndex: ds 1 ; $CEC4 - Samus' health changed option set index. Only 2 is (meaningfully) used due to a bug (see $4:53F7)
@@ -725,17 +691,6 @@ samusHealthChangedOptionSetIndex: ds 1 ; $CEC4 - Samus' health changed option se
 ;    {
 sfxRequest_square2: ds 1 ; $CEC7 - Tone channel sound effect request
 sfxPlaying_square2: ds 1 ; $CEC8 - Tone channel sound effect playing
-; {
-    def sfx_square2_nothing                  equ 0 ; Nothing
-    def sfx_square2_1                        equ 1 ; Nothing
-    def sfx_square2_2                        equ 2 ; Nothing
-    def sfx_square2_metroidQueenCry          equ 3 ; Metroid Queen cry
-    def sfx_square2_babyMetroidClearingBlock equ 4 ; Baby Metroid hatched / clearing blocks
-    def sfx_square2_babyMetroidCry           equ 5 ; Baby Metroid cry
-    def sfx_square2_metroidQueenHurtCry      equ 6 ; Metroid Queen hurt cry
-    def sfx_square2_automFlamethrower        equ 7 ; Autom flamethrower
-    def sfx_square2_count                    equ 8
-; }
 
 sfxTimer_square2: ds 1 ; $CECA - Tone channel sound effect timer
 
@@ -751,74 +706,11 @@ sfxPlaying_fakeWave: ds 1 ; $CECF
 sfxRequest_noise: ds 1 ; $CED5 - Noise channel sound effect request
 sfxPlaying_noise: ds 1 ; $CED6 - Noise channel sound effect playing
 ; {
-    def sfx_noise_nothing                  equ $0 ; Nothing
-    def sfx_noise_enemyShot                equ $1 ; Enemy shot
-    def sfx_noise_enemyKilled              equ $2 ; Enemy killed
-    def sfx_noise_enemyExplosion           equ $3 ; Drivel / wallfire / gunzoo projectile explosion
-    def sfx_noise_shotBlockDestroyed       equ $4 ; Shot block destroyed
-    def sfx_noise_metroidHurt              equ $5 ; Metroid hurt
-    def sfx_noise_samusHurt                equ $6 ; Samus hurt
-    def sfx_noise_acidDamage               equ $7 ; Acid damage
-    def sfx_noise_missileDamage            equ $8 ; Shot missile block/door with missile
-    def sfx_noise_metroidQueenCry          equ $9 ; Metroid Queen cry
-    def sfx_noise_metroidQueenHurtCry      equ $A ; Metroid Queen hurt cry
-    def sfx_noise_samusKilled              equ $B ; Samus killed
-    def sfx_noise_bombDetonated            equ $C ; Bomb detonated
-    def sfx_noise_metroidKilled            equ $D ; Metroid killed
-    def sfx_noise_omegaMetroidExplosion    equ $E ; Omega Metroid explosion
-    def sfx_noise_clearedSaveFile          equ $F ; Cleared save file
-    def sfx_noise_footstep                 equ $10 ; Footsteps
-    def sfx_noise_enemyHitGround           equ $11 ; Rock icicle / drivel spit hit ground
-    def sfx_noise_enemyProjectileFired     equ $12 ; Skreek / wallfire / gunzoo projectile fired
-    def sfx_noise_autrackLaser             equ $13 ; Autrack laser
-    def sfx_noise_gammaMetroidLightning    equ $14 ; Gamma metroid lightning
-    def sfx_noise_metroidFireball          equ $15 ; Zeta / omega metroid fireball
-    def sfx_noise_babyMetroidClearingBlock equ $16 ; Baby Metroid hatched / clearing blocks
-    def sfx_noise_babyMetroidCry           equ $17 ; Baby Metroid cry
-    def sfx_noise_autrackRises             equ $18 ; Autrack rises
-    def sfx_noise_19                       equ $19 ; Unused
-    def sfx_noise_autoadJump               equ $1A ; Autoad jump
-    def sfx_noise_count                    equ $1B
 ; }
 sfxTimer_noise: ds 1 ; $CED8 - Noise channel sound effect timer
 ;    }
 songRequest: ds 1 ; $CEDC - Song request
 songPlaying: ds 1 ; $CEDD - Song playing
-;{
-    def song_nothing                   equ 0 ; Nothing
-    def song_babyMetroid               equ 1 ; Baby Metroid
-    def song_metroidQueenBattle        equ 2 ; Metroid Queen battle
-    def song_chozoRuins                equ 3 ; Chozo ruins
-    def song_mainCaves                 equ 4 ; Main caves
-    def song_subCaves1                 equ 5 ; Sub caves 1
-    def song_subCaves2                 equ 6 ; Sub caves 2
-    def song_subCaves3                 equ 7 ; Sub caves 3
-    def song_finalCaves                equ 8 ; Final caves
-    def song_metroidHive               equ 9 ; Metroid hive
-    def song_itemGet                   equ $A ; Item-get
-    def song_metroidQueenHallway       equ $B ; Metroid Queen hallway
-    def song_metroidBattle             equ $C ; Metroid battle
-    def song_subCaves4                 equ $D ; Sub caves 4
-    def song_earthquake                equ $E ; Earthquake
-    def song_killedMetroid             equ $F ; Killed Metroid
-    def song_nothing_clone             equ $10 ; Nothing
-    def song_title                     equ $11 ; Title
-    def song_samusFanfare              equ $12 ; Samus fanfare
-    def song_reachedTheGunship         equ $13 ; Reached the gunship
-    def song_chozoRuins_clone          equ $14 ; Chozo ruins, same as 3
-    def song_mainCaves_noIntro         equ $15 ; Main caves, no intro
-    def song_subCaves1_noIntro         equ $16 ; Sub caves 1, no intro
-    def song_subCaves2_noIntro         equ $17 ; Sub caves 2, no intro
-    def song_subCaves3_noIntro         equ $18 ; Sub caves 3, no intro
-    def song_finalCaves_clone          equ $19 ; Final caves, same as 8
-    def song_metroidHive_clone         equ $1A ; Metroid hive, same as 9
-    def song_itemGet_clone             equ $1B ; Item-get, same as Ah
-    def song_metroidQueenHallway_clone equ $1C ; Metroid Queen hallway, same as Bh
-    def song_metroidBattle_clone       equ $1D ; Metroid battle, same as Ch
-    def song_subCaves4_noIntro         equ $1E ; Sub caves 4, no intro
-    def song_metroidHive_withIntro     equ $1F ; Metroid hive with intro
-    def song_missilePickup             equ $20 ; Missile pickup
-;}
 
 songInterruptionRequest: ds 1 ; $CEDE - Song interruption request
 songInterruptionPlaying: ds 1 ; $CEDF - Song interruption playing
@@ -828,7 +720,7 @@ songInterruptionPlaying: ds 1 ; $CEDF - Song interruption playing
     def songInterruption_end_request   equ 3 ; End song interruption
     def songInterruption_missilePickup equ 5 ; Play missile pickup music
     def songInterruption_fadeOutMusic  equ 8 ; Fade out music
-    def songInterruption_earthquake    equ song_earthquake ; Play earthquake music
+    def songInterruption_earthquake    equ $E ; Play earthquake music
     def songInterruption_clear         equ $FF ; Clear song interruption
 ;}
 

@@ -411,6 +411,8 @@ OAMClear:
         ld [hl+], a
         dec b
     jr nz, .clearLoop
+song_nothing_header:
+song_nothing_clone_header:
 initSfx_square1_nothing:
 initSfx_square1_11:
 playbackSfx_square1_nothing:
@@ -1981,7 +1983,7 @@ loadGame_samusData: ;{ 00:0CA3
     ld [countdownTimerLow], a
     ld a, $01
     ld [countdownTimerHigh], a
-    ld a, $12
+    ld a, SONG_SAMUS_FANFARE_HEADER
     ld [songRequest], a
 ret
 ;}
@@ -2286,7 +2288,7 @@ poseFunc_morphBombed: ;{ 00:0ECB - $12 and $1D - Morphball bombed
             ld [samusPose], a
             xor a
             ld [spiderRotationState], a
-            ld a, sfx_square1_spiderBall
+            ld a, INIT_SFX_SQUARE_1_SPIDER_BALL
             ld [sfxRequest_square1], a
             ret
     .endIf:
@@ -2321,7 +2323,7 @@ poseFunc_hurt: ;{ 00:0EF7 - $0F - Knockback
     ;  High-jump case
     ld a, samus_jumpArrayBaseOffset - $1F ;$21
     ld [samus_jumpArcCounter], a
-    ld a, sfx_square1_hijumping
+    ld a, INIT_SFX_SQUARE_1_HIJUMPING
     ld [sfxRequest_square1], a
     ; Verify we have high jump
     ld a, [samusItems]
@@ -2330,7 +2332,7 @@ poseFunc_hurt: ;{ 00:0EF7 - $0F - Knockback
         ; Normal jump case
         ld a, samus_jumpArrayBaseOffset - $0F ;$31
         ld [samus_jumpArcCounter], a
-        ld a, sfx_square1_jumping
+        ld a, INIT_SFX_SQUARE_1_JUMPING
         ld [sfxRequest_square1], a
     .endIf_A:
 
@@ -2385,7 +2387,7 @@ poseFunc_morphHurt: ;{ 00:0F38 - $10 - Morphball knockback
             xor a
             ld [samus_jumpStartCounter], a
             ; Play sound
-            ld a, sfx_square1_jumping
+            ld a, INIT_SFX_SQUARE_1_JUMPING
             ld [sfxRequest_square1], a
             ret
     .endIf_B:
@@ -2492,7 +2494,7 @@ poseFunc_spiderBall: ;{ 00:1029 - $0E: Spider Ball (not moving)
     jr z, .endIf_A
         ld a, pose_morph
         ld [samusPose], a
-        ld a, sfx_square1_morphingTransition
+        ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
         ld [sfxRequest_square1], a
             ret
     .endIf_A:
@@ -2552,7 +2554,7 @@ poseFunc_spiderRoll: ;{ 00:1083 - $0B: Spider Ball (rolling)
     jr z, .endIf_A
         ld a, pose_morph
         ld [samusPose], a
-        ld a, sfx_square1_morphingTransition
+        ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
         ld [sfxRequest_square1], a
         ret
     .endIf_A:
@@ -2712,7 +2714,7 @@ poseFunc_spiderJump: ;{ 00:1170 - $0D: Spider ball jumping
     jr z, .endIf_A
         ld a, pose_morphJump
         ld [samusPose], a
-        ld a, sfx_square1_morphingTransition
+        ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
         ld [sfxRequest_square1], a
         ret
     .endIf_A:
@@ -2803,7 +2805,7 @@ poseFunc_spiderFall: ;{ 00:11E4 - $0C
         ld a, pose_morphFall
         ld [samusPose], a
         ; Play sound
-        ld a, sfx_square1_morphingTransition
+        ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
         ld [sfxRequest_square1], a
         ret
     .endIf_A:
@@ -2889,7 +2891,7 @@ poseFunc_morphFall: ;{ 00:123B - $08: Morphball falling
             xor a
             ld [spiderRotationState], a
             ; Play sound
-            ld a, sfx_square1_spiderBall
+            ld a, INIT_SFX_SQUARE_1_SPIDER_BALL
             ld [sfxRequest_square1], a
             ret
     .endIf_A:
@@ -2914,7 +2916,7 @@ poseFunc_morphFall: ;{ 00:123B - $08: Morphball falling
             xor a
             ld [samus_jumpStartCounter], a
             ; Play jump sound
-            ld a, sfx_square1_jumping
+            ld a, INIT_SFX_SQUARE_1_JUMPING
             ld [sfxRequest_square1], a
             ret
     .endIf_B:
@@ -3025,7 +3027,7 @@ poseFunc_fall: ;{ 00:12F5 - $07 - Falling
             ld [samus_jumpArcCounter], a
         .endIf_B:
         ; High jump SFX
-        ld a, sfx_square1_hijumping
+        ld a, INIT_SFX_SQUARE_1_HIJUMPING
         ld [sfxRequest_square1], a
 
         ; Check if Samus does not have high jump
@@ -3036,7 +3038,7 @@ poseFunc_fall: ;{ 00:12F5 - $07 - Falling
             ld a, samus_jumpArrayBaseOffset - $F ;$31
             ld [samus_jumpArcCounter], a
             ; High jump
-            ld a, sfx_square1_jumping
+            ld a, INIT_SFX_SQUARE_1_JUMPING
             ld [sfxRequest_square1], a
         .endIf_C:
         ; Set pose
@@ -3165,7 +3167,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
             ; High jump parameters
             ld a, samus_jumpArrayBaseOffset - $1F ;$21
             ld [samus_jumpArcCounter], a
-            ld a, sfx_square1_hijumping
+            ld a, INIT_SFX_SQUARE_1_HIJUMPING
             ld [sfxRequest_square1], a
             ; Check for high jump
             ld a, [samusItems]
@@ -3174,7 +3176,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
                 ; Normal jump parameters
                 ld a, samus_jumpArrayBaseOffset - $0F ;$31
                 ld [samus_jumpArcCounter], a
-                ld a, sfx_square1_jumping
+                ld a, INIT_SFX_SQUARE_1_JUMPING
                 ld [sfxRequest_square1], a
             .endIf_C:
             ; Decrease jump height in water
@@ -3195,7 +3197,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
             ld a, [samusItems]
             bit itemBit_screw, a
                 ret z
-            ld a, sfx_square1_screwAttacking
+            ld a, INIT_SFX_SQUARE_1_SCREW_ATTACKING
             ld [sfxRequest_square1], a
             ret
     .endIf_B:
@@ -3215,7 +3217,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
             ld [samusFacingDirection], a
             ld a, $02
             ld [samus_turnAnimTimer], a
-            ld a, sfx_square1_standingTransition
+            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
             ld [sfxRequest_square1], a
             ret
         .else_F:
@@ -3244,7 +3246,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
             ld [samusFacingDirection], a
             ld a, $02
             ld [samus_turnAnimTimer], a
-            ld a, sfx_square1_standingTransition
+            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
             ld [sfxRequest_square1], a
             ret
         .else_H:
@@ -3269,7 +3271,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
         ld a, pose_crouch
         ld [samusPose], a
         ; Play sound
-        ld a, sfx_square1_crouchingTransition
+        ld a, INIT_SFX_SQUARE_1_CROUCHING_TRANSITION
         ld [sfxRequest_square1], a
         ret
     .endIf_I:
@@ -3284,7 +3286,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
         ; High jump parameters
         ld a, samus_jumpArrayBaseOffset - $1F ;$21
         ld [samus_jumpArcCounter], a
-        ld a, sfx_square1_hijumping
+        ld a, INIT_SFX_SQUARE_1_HIJUMPING
         ld [sfxRequest_square1], a
         ; Check for high jump
         ld a, [samusItems]
@@ -3293,7 +3295,7 @@ poseFunc_standing: ;{ 00:13B7 - $00: Standing
             ; Normal jump parameters
             ld a, samus_jumpArrayBaseOffset - $0F ;$31
             ld [samus_jumpArcCounter], a
-            ld a, sfx_square1_jumping
+            ld a, INIT_SFX_SQUARE_1_JUMPING
             ld [sfxRequest_square1], a
         .endIf_K:
         ; Decrease jump height in water
@@ -3350,7 +3352,7 @@ poseFunc_running: ;{ 00:14D6 - $03: Running
             and itemMask_hiJump
             srl a
             inc a
-            ld [sfxRequest_square1], a ; 1 or 2 (sfx_square1_jumping or sfx_square1_hijumping)
+            ld [sfxRequest_square1], a ; 1 or 2 (INIT_SFX_SQUARE_1_JUMPING or INIT_SFX_SQUARE_1_HIJUMPING)
             ; Check equipment
             ld a, [samusItems]
             bit itemBit_hiJump, a
@@ -3377,7 +3379,7 @@ poseFunc_running: ;{ 00:14D6 - $03: Running
             ld a, [samusItems]
             bit itemBit_screw, a
                 ret z
-            ld a, sfx_square1_screwAttacking
+            ld a, INIT_SFX_SQUARE_1_SCREW_ATTACKING
             ld [sfxRequest_square1], a
             ret
     .endIf_B:
@@ -3397,7 +3399,7 @@ poseFunc_running: ;{ 00:14D6 - $03: Running
             ld [samusFacingDirection], a
             ld a, $02
             ld [samus_turnAnimTimer], a
-            ld a, sfx_square1_standingTransition
+            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
             ld [sfxRequest_square1], a
             ret
         .else_F:
@@ -3424,7 +3426,7 @@ poseFunc_running: ;{ 00:14D6 - $03: Running
             ld [samusFacingDirection], a
             ld a, $02
             ld [samus_turnAnimTimer], a
-            ld a, sfx_square1_standingTransition
+            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
             ld [sfxRequest_square1], a
             ret
         .else_H:
@@ -3451,7 +3453,7 @@ poseFunc_running: ;{ 00:14D6 - $03: Running
         ld a, pose_crouch
         ld [samusPose], a
         ; Request sound
-        ld a, sfx_square1_crouchingTransition
+        ld a, INIT_SFX_SQUARE_1_CROUCHING_TRANSITION
         ld [sfxRequest_square1], a
         ret
     .endIf_I:
@@ -3487,14 +3489,14 @@ poseFunc_running: ;{ 00:14D6 - $03: Running
         ld [samus_jumpStartCounter], a
         
         ; High jump sound
-        ld a, sfx_square1_hijumping
+        ld a, INIT_SFX_SQUARE_1_HIJUMPING
         ld [sfxRequest_square1], a
         ; Check equipment
         ld a, [samusItems]
         bit itemBit_hiJump, a
         jr nz, .endIf_L
             ; Normal jump sound
-            ld a, sfx_square1_jumping
+            ld a, INIT_SFX_SQUARE_1_JUMPING
             ld [sfxRequest_square1], a
         .endIf_L:
         
@@ -3551,7 +3553,7 @@ poseFunc_crouch: ;{ 00:15F4 - $04: Crouching
             ; Morph if can't stand
             ld a, pose_morph
             ld [samusPose], a
-            ld a, sfx_square1_morphingTransition
+            ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
             ld [sfxRequest_square1], a
             ret
         .else_D:
@@ -3591,7 +3593,7 @@ poseFunc_crouch: ;{ 00:15F4 - $04: Crouching
             ; Morph if can't stand
             ld a, pose_morph
             ld [samusPose], a
-            ld a, sfx_square1_morphingTransition
+            ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
             ld [sfxRequest_square1], a
             ret
         .else_G:
@@ -3610,7 +3612,7 @@ poseFunc_crouch: ;{ 00:15F4 - $04: Crouching
         and itemMask_hiJump
         srl a
         inc a
-        ld [sfxRequest_square1], a ; 1 or 2 (sfx_square1_jumping or sfx_square1_hijumping)
+        ld [sfxRequest_square1], a ; 1 or 2 (INIT_SFX_SQUARE_1_JUMPING or INIT_SFX_SQUARE_1_HIJUMPING)
         ; Check if we're making a normal jump or spin jump
         ldh a, [hInputPressed]
         and PAD_LEFT | PAD_RIGHT ;$30
@@ -3622,7 +3624,7 @@ poseFunc_crouch: ;{ 00:15F4 - $04: Crouching
             ld a, [samusItems]
             bit itemBit_screw, a
             jr z, .endIf_I
-                ld a, sfx_square1_screwAttacking
+                ld a, INIT_SFX_SQUARE_1_SCREW_ATTACKING
                 ld [sfxRequest_square1], a
                 jr .endIf_I
         .else_I:
@@ -3752,7 +3754,7 @@ poseFunc_morphBall: ;{ 00:1701 - $05: Morph ball
             xor a
             ld [samus_jumpStartCounter], a
             ; Play SFX
-            ld a, sfx_square1_jumping
+            ld a, INIT_SFX_SQUARE_1_JUMPING
             ld [sfxRequest_square1], a
             ret
     .endIf_C:
@@ -3767,7 +3769,7 @@ poseFunc_morphBall: ;{ 00:1701 - $05: Morph ball
             jp nz, .activateSpiderBall
         ld a, pose_morphJump
         ld [samusPose], a
-        ld a, sfx_square1_jumping
+        ld a, INIT_SFX_SQUARE_1_JUMPING
         ld [sfxRequest_square1], a
         ; Set up initial jump arc table index for morph bounce
         jr nz, .else_B
@@ -3811,7 +3813,7 @@ poseFunc_morphBall: ;{ 00:1701 - $05: Morph ball
     xor a
     ld [spiderRotationState], a
     ; Play noise
-    ld a, sfx_square1_spiderBall
+    ld a, INIT_SFX_SQUARE_1_SPIDER_BALL
     ld [sfxRequest_square1], a
 ret
 ;}
@@ -3830,7 +3832,7 @@ poseFunc_morphJump: ;{ 00:179F - $06: Morph Jump
             ld [samusPose], a
             xor a
             ld [spiderRotationState], a
-            ld a, sfx_square1_spiderBall
+            ld a, INIT_SFX_SQUARE_1_SPIDER_BALL
             ld [sfxRequest_square1], a
             ret
     .jump: ; Fall through to jump handler below
@@ -4024,7 +4026,7 @@ poseFunc_spinJump: ;{ 00:18E8 - $02: Spin jumping
                 ; High-jump space jump value
                 ld a, samus_jumpArrayBaseOffset - $28 ;$18
                 ld [samus_jumpArcCounter], a
-                ld a, sfx_square1_hijumping
+                ld a, INIT_SFX_SQUARE_1_HIJUMPING
                 ld [sfxRequest_square1], a
                 
                 ld a, [samusItems]
@@ -4033,14 +4035,14 @@ poseFunc_spinJump: ;{ 00:18E8 - $02: Spin jumping
                     ; Normal jump space jump value
                     ld a, samus_jumpArrayBaseOffset - $18 ;$28
                     ld [samus_jumpArcCounter], a
-                    ld a, sfx_square1_jumping
+                    ld a, INIT_SFX_SQUARE_1_JUMPING
                     ld [sfxRequest_square1], a
                 .endIf_E:
                 ; Screw sound effect
                 ld a, [samusItems]
                 bit itemBit_screw, a
                 jr z, .endIf_F
-                    ld a, sfx_square1_screwAttacking
+                    ld a, INIT_SFX_SQUARE_1_SCREW_ATTACKING
                     ld [sfxRequest_square1], a
                 .endIf_F:
                 ; Convert Samus's air direction to her facing direction
@@ -4142,7 +4144,7 @@ poseFunc_spinJump: ;{ 00:18E8 - $02: Spin jumping
     ld a, [samusItems]
     and itemMask_space | itemMask_screw
     jr z, .endIf_L
-        ld a, sfx_square1_standingTransition
+        ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
         ld [sfxRequest_square1], a
     .endIf_L:
 
@@ -4411,7 +4413,7 @@ jr samus_groundUnmorph_cont ;} This is structured like it used to be a condition
 
 ; Attempts to stand up. Returns carry if it fails.
 samus_tryStanding: ;{ 00:1B37
-    ld a, sfx_square1_standingTransition
+    ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
     ld [sfxRequest_square1], a
     ; Check upper left pixel
     ldh a, [hSamusXPixel]
@@ -4435,7 +4437,7 @@ samus_tryStanding: ;{ 00:1B37
     ; Set pose to standing
     xor a
     ld [samusPose], a
-    ld a, sfx_square1_standingTransition
+    ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
     ld [sfxRequest_square1], a
 ret
 ;}
@@ -4465,7 +4467,7 @@ samus_groundUnmorph_cont: ;{ 00:1B6B - Unmorph on ground, continued
             ; Clear timer, play sound
             xor a
             ld [samus_animationTimer], a
-            ld a, sfx_square1_crouchingTransition
+            ld a, INIT_SFX_SQUARE_1_CROUCHING_TRANSITION
             ld [sfxRequest_square1], a
             ret
     .endIf:
@@ -4485,7 +4487,7 @@ samus_morphOnGround: ;{ 00:1BA4
     xor a
     ld [samus_speedDown], a
     ; Play morphing sound
-    ld a, sfx_square1_morphingTransition
+    ld a, INIT_SFX_SQUARE_1_MORPHING_TRANSITION
     ld [sfxRequest_square1], a
 ret ;}
 
@@ -4535,7 +4537,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     ld a, pose_fall
     ld [samusPose], a
     ; Fall
-    ld a, sfx_square1_standingTransition
+    ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
     ld [sfxRequest_square1], a
 ret
     .exit:
@@ -5404,7 +5406,7 @@ samus_getTileIndex: ;{ 00:1FF5
         bit blockType_spike, a
         jr z, .endIf_B
             ; Play sfx
-            ld a, sfx_square1_standingTransition
+            ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
             ld [sfxRequest_square1], a
             ; Samus damaged flag
             ld a, $01
@@ -5528,11 +5530,7 @@ samus_tryShooting: ;{ 00:21FB
         ld a, [samusBeam]
         ld [samusActiveWeapon], a
         ld hl, gfxInfo_cannonBeam
-        call loadGraphics
-        ; Play sound effect
-        ld a, sfx_square1_select
-        ld [sfxRequest_square1], a
-        ret
+        jr .endIf
     .else:
         ; Save current beam (unnecessary code?)
         ld a, [samusActiveWeapon]
@@ -5541,11 +5539,12 @@ samus_tryShooting: ;{ 00:21FB
         ld a, $08
         ld [samusActiveWeapon], a
         ld hl, gfxInfo_cannonMissile
-        call loadGraphics
-        ; Play sound effect
-        ld a, sfx_square1_select
-        ld [sfxRequest_square1], a
-        ret
+    .endIf:
+    call loadGraphics
+    ; Play sound effect
+    ld a, INIT_SFX_SQUARE_1_SELECT
+    ld [sfxRequest_square1], a
+    ret
 ;}
 
 ; 00:2242
@@ -5957,7 +5956,7 @@ executeDoorScript: ;{ 00:239C
         ldh [hOamBufferIndex], a
         ld [sound_playQueenRoar], a
         ; Set song
-        ld a, song_metroidQueenBattle ; $02
+        ld a, SONG_METROID_QUEEN_BATTLE_HEADER ; $02
         ld [songRequest], a
         ; Clear sprites
         push hl
@@ -6055,20 +6054,20 @@ executeDoorScript: ;{ 00:239C
         ; Very convoluted logic. Unsure if semantics are 100% accurate
         ; Check if earthquake noise is playing
         ld a, [songInterruptionPlaying]
-        cp song_earthquake ;$0E
+        cp SONG_EARTHQUAKE_HEADER ;$0E
         jr z, .song_else_A
             ; If the earthquake noise is not playing {
             ; Read lower nybble of token
             ld a, [hl+]
             and $0f
             ; Check if argument is $A
-            cp $0a
+            cp SONG_ITEM_GET_HEADER
             jr z, .song_else_B
                 ; Argument was not $A, so just request the song properly
                 ld [songRequest], a
                 ld [currentRoomSong], a
                 ; Check if the argument was $B
-                cp $0b
+                cp SONG_METROID_QUEEN_HALLWAY_HEADER
                 jr nz, .song_else_C
                     ; If so, play the Queen's distant roar
                     ld a, $ff
@@ -6104,13 +6103,13 @@ executeDoorScript: ;{ 00:239C
             ld a, [hl+]
             and $0f
             ; Check if argument is $A
-            cp $0a
+            cp SONG_ITEM_GET_HEADER
             jr z, .song_else_D
                 ; Argument was not $A, so just request the song properly
                 ;  for after the earthquake
                 ld [songRequest_afterEarthquake], a
                 ; Check if the argument was $B
-                cp $0b
+                cp SONG_METROID_QUEEN_HALLWAY_HEADER
                 jr nz, .song_else_E
                     ; If it was $B, play the Queen's distant roar
                     ld a, $ff
@@ -8590,7 +8589,7 @@ applyDamage: ;{ This procedure has multiple entry points
         ldh a, [hFrameCounter]
         and $07
             ret nz
-        ld a, sfx_noise_acidDamage
+        ld a, INIT_SFX_NOISE_ACID_DAMAGE
         ld [sfxRequest_noise], a
         ; Damage once every 16 frames
         ldh a, [hFrameCounter]
@@ -8610,7 +8609,7 @@ applyDamage: ;{ This procedure has multiple entry points
         and $07
             ret nz
         ; Make noise
-        ld a, sfx_noise_acidDamage
+        ld a, INIT_SFX_NOISE_ACID_DAMAGE
         ld [sfxRequest_noise], a
         jr .apply
         
@@ -8622,7 +8621,7 @@ applyDamage: ;{ This procedure has multiple entry points
         and $0f
             ret nz
         ; Make noise
-        ld a, sfx_noise_acidDamage
+        ld a, INIT_SFX_NOISE_ACID_DAMAGE
         ld [sfxRequest_noise], a
         jr .apply
         
@@ -8633,7 +8632,7 @@ applyDamage: ;{ This procedure has multiple entry points
         cp $60
             ret nc
         ; Play sound
-        ld a, sfx_noise_samusHurt
+        ld a, INIT_SFX_NOISE_SAMUS_HURT
         ld [sfxRequest_noise], a
         ; Fallthrough to .apply
         
@@ -8668,7 +8667,7 @@ killSamus: ;{ 00:2FA2
     ; Silence audio
     callFar silenceAudio
     ; Play noise
-    ld a, sfx_noise_samusKilled
+    ld a, INIT_SFX_NOISE_SAMUS_KILLED
     ld [sfxRequest_noise], a
     ; Delay a frame
     call waitOneFrame
@@ -8766,7 +8765,7 @@ gameMode_dead: ;{ 00:36B0
     .loopWaitSilence:
         call waitForNextFrame
         ld a, [sfxPlaying_noise]
-        cp $0b
+        cp INIT_SFX_NOISE_SAMUS_KILLED
     jr z, .loopWaitSilence
     
     ; Clear flag
@@ -8842,11 +8841,11 @@ handleItemPickup: ;{ 00:372F
     ld a, [itemCollected]
     ld [itemCollected_copy], a
     ld b, a
-    ; Unused SFX
-    ld a, sfx_square1_12
+    ; clear SFX
+    ld a, $ff
     ld [sfxRequest_square1], a
     ; Play item get jingle
-    ld a, $01
+    ld a, songInterruption_itemGet
     ld [songInterruptionRequest], a
     ; Set timer for duration of item get jingle
     ld a, $01
@@ -8859,7 +8858,7 @@ handleItemPickup: ;{ 00:372F
         cp $0e
         jr nc, .else_B
             ; Play missile get jingle
-            ld a, $05
+            ld a, songInterruption_missilePickup
             ld [songInterruptionRequest], a
             ; Set shorter timer
             xor a
@@ -8875,17 +8874,17 @@ handleItemPickup: ;{ 00:372F
             ; No delay
             ld [countdownTimerHigh], a
             ld [countdownTimerLow], a
-            ld a, sfx_square1_pickedUpSmallEnergyDrop
+            ld a, INIT_SFX_SQUARE_1_PICKED_UP_SMALL_ENERGY_DROP
             ld [sfxRequest_square1], a
             jr z, .endIf_A
                 ; Play sound effect
-                ld a, sfx_square1_pickedUpMissileDrop
+                ld a, INIT_SFX_SQUARE_1_PICKED_UP_MISSILE_DROP
                 ld [sfxRequest_square1], a
     .endIf_A:
 
     ; Do not play jingle if earthquake sound is playing
     ld a, [songInterruptionPlaying]
-    cp $0e
+    cp songInterruption_earthquake
     jr nz, .endIf_C
         xor a
         ld [songInterruptionRequest], a
@@ -9068,7 +9067,7 @@ pickup_variaSuit: ;{
     call waitOneFrame
     
     ; Play sound
-    ld a, sfx_square1_variaSuitTransformation
+    ld a, INIT_SFX_SQUARE_1_VARIA_SUIT_TRANSFORMATION
     ld [sfxRequest_square1], a
     
     ; Set flag for updating tiles varia-collection-style
@@ -9171,7 +9170,7 @@ pickup_missileRefill: ;{
         ld a, $ff
         ld [countdownTimerLow], a
         ; Play sound
-        ld a, $08
+        ld a, songInterruption_fadeOutMusic
         ld [songInterruptionRequest], a
         ; Set game mode to prep credits
         ld a, GAME_MODE_PREPARE_CREDITS
@@ -9254,9 +9253,9 @@ handleItemPickup_end: ;{ 00:3A01
     jr nc, .endIf_B
         ; End isolated sound effect (as long as it's not the earthquake)
         ld a, [songInterruptionPlaying]
-        cp $0e
+        cp songInterruption_earthquake
         jr z, .endIf_B
-            ld a, $03
+            ld a, songInterruption_end_request
             ld [songInterruptionRequest], a
     .endIf_B:
     ; Clear flag

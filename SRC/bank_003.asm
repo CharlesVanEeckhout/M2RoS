@@ -1340,9 +1340,9 @@ queen_headCollision: ;{ 03:6EA7
     ; Play screaming sound
     ld a, [queen_lowHealthFlag]
     and a
-    ld a, sfx_noise_metroidQueenCry ; Normal sound
+    ld a, INIT_SFX_NOISE_METROID_QUEEN_CRY ; Normal sound
     jr z, .endIf_B
-        ld a, sfx_noise_metroidQueenHurtCry ; Low health sound
+        ld a, INIT_SFX_NOISE_METROID_QUEEN_HURT_CRY ; Low health sound
     .endIf_B:
     ld [sfxRequest_noise], a
 ret
@@ -2130,7 +2130,7 @@ queen_moveNeck: ;{ 03:72B8
             ld a, $93
             ld [queen_bodyPalette], a
             ; Play noise
-            ld a, sfx_noise_metroidQueenHurtCry
+            ld a, INIT_SFX_NOISE_METROID_QUEEN_HURT_CRY
             ld [sfxRequest_noise], a
             ; Change actor type
             ld hl, queenActor_mouth + 3 ; $C623
@@ -2528,9 +2528,9 @@ queenStateFunc_startA: ;{ 03:74C4 - Queen State $17: Start Fight A (wait to scre
         ; Make different noises based on aggression flag?
         ld a, [queen_lowHealthFlag]
         and a
-        ld a, sfx_noise_metroidQueenCry
+        ld a, INIT_SFX_NOISE_METROID_QUEEN_CRY
         jr z, .endIf_B
-            ld a, sfx_noise_metroidQueenHurtCry
+            ld a, INIT_SFX_NOISE_METROID_QUEEN_HURT_CRY
         .endIf_B:
         ld [sfxRequest_noise], a
         ; Set timer for next state
@@ -3208,7 +3208,7 @@ queenStateFunc_samusEaten: ;{ 03:7785 - Queen State $0F: Samus in mouth/stomach
         ld a, $93
         ld [queen_bodyPalette], a
         ; Make noise
-        ld a, sfx_noise_metroidQueenHurtCry
+        ld a, INIT_SFX_NOISE_METROID_QUEEN_HURT_CRY
         ld [sfxRequest_noise], a
         ret
     .else_A:
@@ -3232,7 +3232,7 @@ queenStateFunc_samusEaten: ;{ 03:7785 - Queen State $0F: Samus in mouth/stomach
             ld a, $93
             ld [queen_bodyPalette], a
             ; Make noise
-            ld a, sfx_noise_metroidQueenHurtCry
+            ld a, INIT_SFX_NOISE_METROID_QUEEN_HURT_CRY
             ld [sfxRequest_noise], a
             ret
 
@@ -3782,7 +3782,7 @@ queen_killFromStomach: ;{ 03:7A4D Kill Queen from stomach
     call queen_closeFloor
     
     ; Play sound
-    ld a, sfx_noise_clearedSaveFile
+    ld a, INIT_SFX_NOISE_CLEARED_SAVE_FILE
     ld [sfxRequest_noise], a
     
     ; Drop the head to the ground
@@ -3834,7 +3834,7 @@ queenStateFunc_prepDeath: ;{ 03:7ABF - State $11: Prep Death
     ld a, $d0
     ld [earthquakeTimer], a
     ; Play earthquake sound
-    ld a, $0e
+    ld a, SONG_EARTHQUAKE_HEADER
     ld [songRequest], a
     ; Set eating state to "dying"
     ld a, $22
@@ -4031,7 +4031,7 @@ queenStateFunc_deleteBody: ;{ 03:7B9D - Queen State $13: Dying Part 2 (delete bo
         ; Shuffle counter and play noise
         ld a, $80
         ld [metroidCountShuffleTimer], a
-        ld a, sfx_noise_babyMetroidCry
+        ld a, INIT_SFX_NOISE_BABY_METROID_CRY
         ld [sfxRequest_noise], a
     queenStateFunc_allDone: ; 03:7BE7 - Queen State $16: All Done
         ret
