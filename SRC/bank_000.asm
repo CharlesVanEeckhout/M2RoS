@@ -411,6 +411,7 @@ OAMClear:
         ld [hl+], a
         dec b
     jr nz, .clearLoop
+enAI_NULL: ; 02:5651
 song_nothing_header:
 song_nothing_clone_header:
 initSfx_square1_nothing:
@@ -4255,26 +4256,17 @@ poseFunc_jumpStart: ;{ 00:19E2 - $09 and $0A - Starting to jump
 ;  adjacent corners.
 ;
 
-; Pertinent constants (TODO: get these from every other Samus-related collision function too and put them in their own file)
-def spiderXLeft  = $0A
-def spiderXRight = $15
-def spiderXMid   = (spiderXLeft + spiderXRight)/2 ; $0F
-
-def spiderYTop    = $1E
-def spiderYBottom = $2C
-def spiderYMid    = (spiderYTop + spiderYBottom)/2 ; $25
-
 collision_checkSpiderSet: ;{ 00:1A42
     ; Clear spider ball results flag
     xor a
     ld [spiderContactState], a
 ; Point 0 ($15, $1E)
     ldh a, [hSamusXPixel]
-    add spiderXRight
+    add OAM_X_OFS + samusOriginX_toSpiderRight
     ld [tileX], a
 
     ldh a, [hSamusYPixel]
-    add spiderYTop
+    add OAM_Y_OFS + samusOriginY_toSpiderTop
     ld [tileY], a
     call collision_checkSpiderPoint
     
@@ -4284,7 +4276,7 @@ collision_checkSpiderSet: ;{ 00:1A42
     
 ; Point 1 ($15, $2C)
     ldh a, [hSamusYPixel]
-    add spiderYBottom
+    add OAM_Y_OFS + samusOriginY_toSpiderBottom
     ld [tileY], a
     call collision_checkSpiderPoint
     
@@ -4294,11 +4286,11 @@ collision_checkSpiderSet: ;{ 00:1A42
     
 ; Point 2 ($0A, $1E)
     ldh a, [hSamusXPixel]
-    add spiderXLeft
+    add OAM_X_OFS + samusOriginX_toSpiderLeft
     ld [tileX], a
 
     ldh a, [hSamusYPixel]
-    add spiderYTop
+    add OAM_Y_OFS + samusOriginY_toSpiderTop
     ld [tileY], a
     call collision_checkSpiderPoint
     
@@ -4308,7 +4300,7 @@ collision_checkSpiderSet: ;{ 00:1A42
     
 ; Point 3 ($0A, $2C)
     ldh a, [hSamusYPixel]
-    add spiderYBottom
+    add OAM_Y_OFS + samusOriginY_toSpiderBottom
     ld [tileY], a
     call collision_checkSpiderPoint
     
@@ -4318,30 +4310,10 @@ collision_checkSpiderSet: ;{ 00:1A42
     ; All corner bits are in, now swap them into the lower nybble
     swap a
     ld [spiderContactState], a
-    
-; Point 4 ($15, $25)
-    ldh a, [hSamusXPixel]
-    add spiderXRight
-    ld [tileX], a
-
-    ldh a, [hSamusYPixel]
-    add spiderYMid
-    ld [tileY], a
-    call collision_checkSpiderPoint
-    
-    jr nc, .endIf_A
-        ld a, [spiderContactState]
-        or %0011
-        ld [spiderContactState], a
-    .endIf_A:
 
 ; Point 5 ($0A, $25)
-    ldh a, [hSamusXPixel]
-    add spiderXLeft
-    ld [tileX], a
-
     ldh a, [hSamusYPixel]
-    add spiderYMid
+    add OAM_Y_OFS + samusOriginY_toSpiderCenter
     ld [tileY], a
     call collision_checkSpiderPoint
     
@@ -4351,13 +4323,29 @@ collision_checkSpiderSet: ;{ 00:1A42
         ld [spiderContactState], a
     .endIf_B:
 
-; Point 6 ($0F, $1E)
+; Point 4 ($15, $25)
     ldh a, [hSamusXPixel]
-    add spiderXMid
+    add OAM_X_OFS + samusOriginX_toSpiderRight
     ld [tileX], a
 
     ldh a, [hSamusYPixel]
-    add spiderYTop
+    add OAM_Y_OFS + samusOriginY_toSpiderCenter
+    ld [tileY], a
+    call collision_checkSpiderPoint
+    
+    jr nc, .endIf_A
+        ld a, [spiderContactState]
+        or %0011
+        ld [spiderContactState], a
+    .endIf_A:
+
+; Point 6 ($0F, $1E)
+    ldh a, [hSamusXPixel]
+    add OAM_X_OFS + samusOriginX_toSpiderCenter
+    ld [tileX], a
+
+    ldh a, [hSamusYPixel]
+    add OAM_Y_OFS + samusOriginY_toSpiderTop
     ld [tileY], a
     call collision_checkSpiderPoint
     
@@ -4369,47 +4357,25 @@ collision_checkSpiderSet: ;{ 00:1A42
 
 ; Point 7 ($0F, $2C)
     ldh a, [hSamusYPixel]
-    add spiderYBottom
+    add OAM_Y_OFS + samusOriginY_toSpiderBottom
     ld [tileY], a
 
-    ldh a, [hSamusXPixel]
-    add spiderXMid
-    ld [tileX], a
     ; I don't know why this doesn't just use collision_checkSpiderPoint,
     ;  unless it's to minimize the damage from the acid
     call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
-    jr nc, .else_D
-        ld a, [spiderContactState]
-        or %1010
-        ld [spiderContactState], a
-        jr .endIf_D
-    .else_D:
+    jr c, .else_D
         call collision_samusEnemiesDown ; Sprite collision for bottom?
-        jr nc, .endIf_D
-            ld a, [spiderContactState]
-            or %1010
-            ld [spiderContactState], a
-    .endIf_D:
-
-    ; Does this code do anything?
+        ret nc
+    .else_D:
     ld a, [spiderContactState]
-    and $05
-    cp $05
-        ret z
-    ldh a, [hInputPressed]
-    bit B_PAD_A, a
-        ret z
+    or %1010
+    ld [spiderContactState], a
     ret
 ;} end proc
 
-samus_groundUnmorph: ;{ 00:1B2E - Unmorph on ground
-    ; Check upper left pixel
-    ldh a, [hSamusXPixel]
-    add OAM_X_OFS + samusOriginX_toLeft
-    ld [tileX], a
-jr samus_groundUnmorph_cont ;} This is structured like it used to be a conditional jump...
+
 
 ; Attempts to stand up. Returns carry if it fails.
 samus_tryStanding: ;{ 00:1B37
@@ -4442,8 +4408,11 @@ samus_tryStanding: ;{ 00:1B37
 ret
 ;}
 
-samus_groundUnmorph_cont: ;{ 00:1B6B - Unmorph on ground, continued
-    ; Check upper left pixel (cont.)
+samus_groundUnmorph: ;{ 00:1B2E - Unmorph on ground
+    ; Check upper left pixel
+    ldh a, [hSamusXPixel]
+    add OAM_X_OFS + samusOriginX_toLeft
+    ld [tileX], a
     ldh a, [hSamusYPixel]
     add OAM_Y_OFS + samusOriginY_toCrouchCheck
     ld [tileY], a
@@ -4503,7 +4472,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
-        jr c, .exit
+        ret c
     ; Check upper-right tile
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toRight
@@ -4511,7 +4480,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
-        jr c, .exit
+        ret c
 ; Check lower row of tiles
     ; Check lower-left tile
     ldh a, [hSamusYPixel]
@@ -4523,7 +4492,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
-        jr c, .exit
+        ret c
     ; Check lower-right tile
     ldh a, [hSamusXPixel]
     add OAM_X_OFS + samusOriginX_toRight
@@ -4531,7 +4500,7 @@ samus_unmorphInAir: ;{ 00:1BB3
     call getTileIndex.samus
     ld hl, samusSolidityIndex
     cp [hl]
-        jr c, .exit
+        ret c
 
     ; Set pose
     ld a, pose_fall
@@ -4539,38 +4508,86 @@ samus_unmorphInAir: ;{ 00:1BB3
     ; Fall
     ld a, INIT_SFX_SQUARE_1_STANDING_TRANSITION
     ld [sfxRequest_square1], a
-ret
-    .exit:
-ret ;}
+ret;}
 
 ; Samus movement functions {
 ; Move right (walking)
 samus_walkRight: ;{ 00:1C0D
-    ; Set facing direction
-    ld a, $01
-    ld [samusFacingDirection], a
-; Set speed
-    ; Water walking speed
-    ld b, $01
     ; Check if touching water
     ld a, [waterContactFlag]
     and a
-    jr nz, .endIf
-        ; If not, then check equipment
-        ld a, [samusItems]
-        bit itemBit_varia, a
-        jr z, .else
-            ; Varia walking speed
-            ld b, $02
-            jr .endIf
-        .else:
-            ; Normal walking speed (1.5 px/f)
-            ldh a, [hFrameCounter]
-            and $01
-            add $01
-            ld b, a
-    .endIf:
-    
+    jr nz, samus_moveRight.turn_1px
+
+    ; If not, then check equipment
+    ld a, [samusItems]
+    bit itemBit_varia, a
+    jr nz, .else
+        ; Normal walking speed (1.5 px/f)
+        ldh a, [hFrameCounter]
+        and $01
+        add $01
+        ld b, a
+        jr samus_moveRight.turn
+    .else:
+        ; Varia walking speed
+        ; fallthrough
+
+samus_rollRight: ;{
+.morph: ; 00:1C98 - Entry point for morph
+    ld b, $02
+    jr samus_moveRight.turn
+
+samus_walkLeft: ;{ 00:1C51
+    ; Check if touching water
+    ld a, [waterContactFlag]
+    and a
+    jr nz, samus_moveLeft.turn_1px
+
+    ; If not, then check equipment
+    ld a, [samusItems]
+    bit itemBit_varia, a
+    jr nz, .else
+        ; Normal walking speed (1.5 px/f)
+        ldh a, [hFrameCounter]
+        and $01
+        add $01
+        ld b, a
+        jr samus_moveLeft.turn
+    .else:
+        ; Varia walking speed
+        ; fallthrough
+
+samus_rollLeft: ;{
+.morph: ; 00:1CC9 - Entry point for morph
+    ld b, $02
+    jr samus_moveLeft.turn
+;}
+
+samus_moveRightInAir: ;{ 00:1CF5
+.noTurn: ; 00:1CFA Alternate entry
+    ; Set speed
+    ld b, $01
+    jr samus_moveRight.noTurn
+;}
+
+samus_moveLeftInAir: ;{ 00:1D22
+.noTurn: ; 00:1CFA Alternate entry
+    ; Set speed
+    ld b, $01
+    jr samus_moveLeft.noTurn
+;}
+
+samus_rollRight.spider:
+samus_moveRightInAir.turn:
+samus_moveRight:
+.turn_1px:
+    ; Set speed
+    ld b, $01
+.turn:
+    ; Set facing direction
+    ld a, $01
+    ld [samusFacingDirection], a
+.noTurn: ; 00:1CFA Alternate entry
     ; Move Samus right
     ldh a, [hSamusXPixel]
     add b
@@ -4579,8 +4596,6 @@ samus_walkRight: ;{ 00:1C0D
     adc $00
     and $0f
     ldh [hSamusXScreen], a
-    ; Unnecessary write to this variable (since the collision function immediately overwrites it)
-    ld [tileX], a
 
     ; Perform collision test
     call collision_samusHorizontal.right
@@ -4599,32 +4614,17 @@ samus_walkRight: ;{ 00:1C0D
         ret
 ;} end proc
 
-samus_walkLeft: ;{ 00:1C51
+samus_rollLeft.spider:
+samus_moveLeftInAir.turn:
+samus_moveLeft:
+.turn_1px:
+    ; Set speed
+    ld b, $01
+.turn:
     ; Set facing direction
     xor a
     ld [samusFacingDirection], a
-; Set speed
-    ; Water speed
-    ld b, $01
-    ; Check if touching water
-    ld a, [waterContactFlag]
-    and a
-    jr nz, .endIf
-        ; If not, then check equipment
-        ld a, [samusItems]
-        bit itemBit_varia, a
-        jr z, .else
-            ; Varia walking speed
-            ld b, $02
-            jr .endIf
-        .else:
-            ; Normal walking speed (1.5 px/f)
-            ldh a, [hFrameCounter]
-            and $01
-            add $01
-            ld b, a
-    .endIf:
-
+.noTurn: ; 00:1D26 - Alternate entry
     ; Move Samus left
     ldh a, [hSamusXPixel]
     sub b
@@ -4633,8 +4633,6 @@ samus_walkLeft: ;{ 00:1C51
     sbc $00
     and $0f
     ldh [hSamusXScreen], a
-    ; Unnecessary write to this variable (since the collision function immediately overwrites it)
-    ld [tileX], a
     
     ; Perform collision test
     call collision_samusHorizontal.left
@@ -4653,159 +4651,6 @@ samus_walkLeft: ;{ 00:1C51
         ret
 ;} end proc
 
-samus_rollRight: ;{
-    .spider: ; 00:1C94 - Entry point for spider
-        ld a, $01
-        jr .start
-    .morph: ; 00:1C98 - Entry point for morph
-        ld a, $02
-.start:
-    ; Set speed
-    ld b, a
-    ; Set facing direction
-    ld a, $01
-    ld [samusFacingDirection], a
-    
-    ; Move right
-    ldh a, [hSamusXPixel]
-    add b
-    ldh [hSamusXPixel], a
-    ldh a, [hSamusXScreen]
-    adc $00
-    and $0f
-    ldh [hSamusXScreen], a
-    ; Unnecessary write to this variable (since the collision function immediately overwrites it)
-    ld [tileX], a
-    
-    ; Perform collision test
-    call collision_samusHorizontal.right
-    jr nc, .keepResults
-        ; Revert to previous X position if we hit something
-        ld a, [prevSamusXPixel]
-        ldh [hSamusXPixel], a
-        ld a, [prevSamusXScreen]
-        ldh [hSamusXScreen], a
-        ret
-    .keepResults:
-        ; Keep results
-        ; Set camera speed
-        ld a, b
-        ld [camera_speedRight], a
-        ret
-;}
-
-samus_rollLeft: ;{
-    .spider: ; 00:1CC5 - Entry point for spider
-        ld a, $01
-        jr .start
-    .morph: ; 00:1CC9 - Entry point for morph
-        ld a, $02
-.start:
-    ; Set speed
-    ld b, a
-    ; Set facing direction
-    xor a
-    ld [samusFacingDirection], a
-    
-    ; Move left
-    ldh a, [hSamusXPixel]
-    sub b
-    ldh [hSamusXPixel], a
-    ldh a, [hSamusXScreen]
-    sbc $00
-    and $0f
-    ldh [hSamusXScreen], a
-    ; Unnecessary write to this variable (since the collision function immediately overwrites it)
-    ld [tileX], a
-    
-    ; Perform collision test
-    call collision_samusHorizontal.left
-    jr nc, .keepResults
-        ; Revert to previous X position if we hit something
-        ld a, [prevSamusXPixel]
-        ldh [hSamusXPixel], a
-        ld a, [prevSamusXScreen]
-        ldh [hSamusXScreen], a
-        ret
-    .keepResults:
-        ; Keep results
-        ; Set camera speed
-        ld a, b
-        ld [camera_speedLeft], a
-        ret
-;}
-
-samus_moveRightInAir: ;{ 00:1CF5
-.turn:
-    ; Set facing direction
-    ld a, $01
-    ld [samusFacingDirection], a
-.noTurn: ; 00:1CFA Alternate entry
-    ; Set speed
-    ld a, $01
-    ld b, a
-    
-    ; Move right
-    ldh a, [hSamusXPixel]
-    add b
-    ldh [hSamusXPixel], a
-    ldh a, [hSamusXScreen]
-    adc $00
-    and $0f
-    ldh [hSamusXScreen], a
-    
-    ; Perform collision test
-    call collision_samusHorizontal.right
-    jr nc, .keepResults
-        ; Revert to previous X position if we hit something
-        ld a, [prevSamusXPixel]
-        ldh [hSamusXPixel], a
-        ld a, [prevSamusXScreen]
-        ldh [hSamusXScreen], a
-        ret
-    .keepResults:
-        ; Keep results
-        ; Set camera speed
-        ld a, b
-        ld [camera_speedRight], a
-        ret
-;}
-
-samus_moveLeftInAir: ;{ 00:1D22
-.turn:
-    ; Set facing direction
-    xor a
-    ld [samusFacingDirection], a
-.noTurn: ; 00:1D26 - Alternate entry
-    ; Set speed
-    ld a, $01
-    ld b, a
-    
-    ; Move left
-    ldh a, [hSamusXPixel]
-    sub b
-    ldh [hSamusXPixel], a
-    ldh a, [hSamusXScreen]
-    sbc $00
-    and $0f
-    ldh [hSamusXScreen], a
-    
-    ; Perform collision test
-    call collision_samusHorizontal.left
-    jr nc, .keepResults
-        ; Revert to previous X position if we hit something
-        ld a, [prevSamusXPixel]
-        ldh [hSamusXPixel], a
-        ld a, [prevSamusXScreen]
-        ldh [hSamusXScreen], a
-        ret
-    .keepResults:
-        ; Keep results
-        ; Set camera speed
-        ld a, b
-        ld [camera_speedLeft], a
-        ret
-;}
 
 ; Note: The caller might provide the speed in A
 samus_moveVertical: ;{ 00:1D4E - move down
@@ -4815,7 +4660,6 @@ samus_moveVertical: ;{ 00:1D4E - move down
     ; else, move down
     ; Set speed
     ld b, a
-    ld a, b
     ld [samus_speedDownTemp], a
     
     ; Move down
@@ -4826,8 +4670,6 @@ samus_moveVertical: ;{ 00:1D4E - move down
     adc $00
     and $0f
     ldh [hSamusYScreen], a
-    ; Loading speed to A for no apparent reason
-    ld a, b
     
     ; Perform collision test
     call collision_samusBottom
@@ -4880,8 +4722,6 @@ samus_moveUp: ;{ 00:1D98 - Move up (only directly called by spider ball)
     sbc $00
     and $0f
     ldh [hSamusYScreen], a
-    ; Loading speed to A for no apparent reason
-    ld a, b
     
     ; Perform collision test
     call collision_samusTop
@@ -4952,86 +4792,24 @@ collision_samusHorizontal: ;{ Has two entry points (left and right)
     ld d, $00
     add hl, de
     
-    ; Read each entry in the list, skipping ahead to collision if it is $80
-    ; Read 1st entry
-    ld a, [hl+]
-    cp $80
-    jp z, .endIf_A
-        ld [collision_samusYOffset_A], a
-        ; Read 2nd entry
+    ; Read each entry in the list, ending collision if it is $80
+    .loop:
         ld a, [hl+]
         cp $80
-        jr z, .endIf_B
-            ld [collision_samusYOffset_B], a
-            ; Read 3rd entry
-            ld a, [hl+]
-            cp $80
-            jr z, .endIf_C
-                ld [collision_samusYOffset_C], a
-                ; Read 4th entry
-                ld a, [hl+]
-                cp $80
-                jr z, .endIf_D
-                    ld [collision_samusYOffset_D], a
-                    ; Read 5th entry
-                    ld a, [hl]
-                    cp $80
-                    jr z, .endIf_E
-                        ; Test 5th point
-                        ld b, a
-                        ldh a, [hSamusYPixel]
-                        add b
-                        ld [tileY], a
-                        call getTileIndex.samus
-                        ld hl, samusSolidityIndex
-                        cp [hl]
-                            jr c, .exit
-                    .endIf_E:
-                    ; Test 4th point
-                    ld a, [collision_samusYOffset_D]
-                    ld b, a
-                    ldh a, [hSamusYPixel]
-                    add b
-                    ld [tileY], a
-                    call getTileIndex.samus
-                    ld hl, samusSolidityIndex
-                    cp [hl]
-                        jr c, .exit
-                .endIf_D:
-                ; Test 3rd point
-                ld a, [collision_samusYOffset_C]
-                ld b, a
-                ldh a, [hSamusYPixel]
-                add b
-                ld [tileY], a
-                call getTileIndex.samus
-                ld hl, samusSolidityIndex
-                cp [hl]
-                    jr c, .exit
-            .endIf_C:
-            ; Test 2nd point
-            ld a, [collision_samusYOffset_B]
-            ld b, a
-            ldh a, [hSamusYPixel]
-            add b
-            ld [tileY], a
-            call getTileIndex.samus
-            ld hl, samusSolidityIndex
-            cp [hl]
-                jr c, .exit
-        .endIf_B:
-        ; Test 1st point
-        ld a, [collision_samusYOffset_A]
+        ; exit here is unset carry (no points collide)
+        jr z, .exit
+        
         ld b, a
         ldh a, [hSamusYPixel]
         add b
         ld [tileY], a
+        push hl
         call getTileIndex.samus
         ld hl, samusSolidityIndex
         cp [hl]
-            jr c, .exit
-    .endIf_A:
-    ; Done testing points (or: no points tested)
+        pop hl
+        ; exit here is set carry (point collided)
+        jr nc, .loop
 .exit:
     pop bc
     pop de
@@ -5693,12 +5471,7 @@ executeDoorScript: ;{ 00:239C
     ; Load door script into buffer
     ld b, doorScriptBufferSize
     ld de, doorScriptBuffer
-    .loadDoor:
-        ld a, [hl+]
-        ld [de], a
-        inc de
-        dec b
-    jr nz, .loadDoor
+    call copyData.small
     
     ; Read tokens starting from the beginning of the script
     ld hl, doorScriptBuffer
@@ -6013,84 +5786,48 @@ executeDoorScript: ;{ 00:239C
     .doorToken_song:
     cp $c0 ; SONG {
     jr nz, .doorToken_item
-        ; Very convoluted logic. Unsure if semantics are 100% accurate
+        ; Read lower nybble of token
+        ld a, [hl+]
+        and $0f
+        ; Check if argument is $A
+        cp SONG_ITEM_GET_HEADER
+        jr z, .song_else_A
+            ; Argument was not $A, so just request the song properly
+            ld b, a
+            ; Check if the argument was $B
+            cp SONG_METROID_QUEEN_HALLWAY_HEADER
+            ; If so, play the Queen's distant roar
+            ld a, $ff
+            jr z, .song_endIf_A
+            ; Silence the Queen's distant roar
+            xor a
+            jr .song_endIf_A
+        .song_else_A:
+            ; Special case if argument is $A
+            ; (queen hallway, more than 1 metroid left)
+            ; Silence music
+            ld b, $ff
+            ; Play Queen's roar
+            ld a, $ff
+        .song_endIf_A:
+        ld [sound_playQueenRoar], a
+
         ; Check if earthquake noise is playing
         ld a, [songInterruptionPlaying]
         cp SONG_EARTHQUAKE_HEADER ;$0E
-        jr z, .song_else_A
-            ; If the earthquake noise is not playing {
-            ; Read lower nybble of token
-            ld a, [hl+]
-            and $0f
-            ; Check if argument is $A
-            cp SONG_ITEM_GET_HEADER
-            jr z, .song_else_B
-                ; Argument was not $A, so just request the song properly
-                ld [songRequest], a
-                ld [currentRoomSong], a
-                ; Check if the argument was $B
-                cp SONG_METROID_QUEEN_HALLWAY_HEADER
-                jr nz, .song_else_C
-                    ; If so, play the Queen's distant roar
-                    ld a, $ff
-                    ld [sound_playQueenRoar], a
-                    ; Clear variable
-                    xor a
-                    ld [songRequest_afterEarthquake], a
-                    jp .nextToken
-                .song_else_C:
-                    ; Clear variable
-                    xor a
-                    ld [songRequest_afterEarthquake], a
-                    ; Silence the Queen's distant roar
-                    ld [sound_playQueenRoar], a
-                    jp .nextToken
-            .song_else_B:
-                ; Special case if argument is $A
-                ; Disable sound channels (uncertain)
-                ld a, $ff
-                ld [songRequest], a
-                ld [currentRoomSong], a
-                ; Play silence after earthquake?
-                xor a
-                ld [songRequest_afterEarthquake], a
-                ; Play Queen's roar
-                ld a, $ff
-                ld [sound_playQueenRoar], a
-                jp .nextToken
-            ;}
-        .song_else_A:
-            ; If the earthquake noise is playing {
-            ; then read lower nybble of token
-            ld a, [hl+]
-            and $0f
-            ; Check if argument is $A
-            cp SONG_ITEM_GET_HEADER
-            jr z, .song_else_D
-                ; Argument was not $A, so just request the song properly
-                ;  for after the earthquake
-                ld [songRequest_afterEarthquake], a
-                ; Check if the argument was $B
-                cp SONG_METROID_QUEEN_HALLWAY_HEADER
-                jr nz, .song_else_E
-                    ; If it was $B, play the Queen's distant roar
-                    ld a, $ff
-                    ld [sound_playQueenRoar], a
-                    jp .nextToken
-                .song_else_E:
-                    ; If it was not $B, silence the Queen's roar
-                    xor a
-                    ld [sound_playQueenRoar], a
-                    jp .nextToken
-            .song_else_D:
-                ; If argument is $A
-                ; Disable sound channels after earthquake
-                ld a, $ff
-                ld [songRequest_afterEarthquake], a
-                ; Play Queen's distant roar
-                ld [sound_playQueenRoar], a
-                jp .nextToken
-            ;}
+        ld a, b
+        jr z, .song_else_B
+            ; no earthquake
+            ; play song immediately
+            ld [songRequest], a
+            ld [currentRoomSong], a
+            xor a
+            ; fallthrough
+        .song_else_B:
+            ; earthquake
+            ; room song will play after earthquake ends
+            ld [songRequest_afterEarthquake], a
+            jp .nextToken
     ;}
 
     .doorToken_item:
@@ -6202,10 +5939,7 @@ executeDoorScript: ;{ 00:239C
             add hl, de
             ; Load pointer to HL
             ld a, [hl+]
-            ld e, a
-            ld a, [hl]
-            ld h, a
-            ld a, e
+            ld h, [hl]
             ld l, a
             ; Set source address of text
             ld a, l
@@ -7833,12 +7567,12 @@ collision_samusOneEnemy: ;{ 00:3324
         ; hCollision_enTop = (top+Y) - $11
         ld a, [hl+]
         add b
-        sub $11
+        add collision_samusOneEnemy_enTop
         ldh [hCollision_enTop], a
         ; hCollision_enBottom = (bottom+Y) - $04
         ld a, [hl+]
         add b
-        sub $04
+        add collision_samusOneEnemy_enBottom
         ldh [hCollision_enBottom], a
         jr .endIf_A
     .else_A:
@@ -7847,13 +7581,13 @@ collision_samusOneEnemy: ;{ 00:3324
         ld a, [hl+]
         sub b
         cpl
-        sub $04
+        add collision_samusOneEnemy_enBottom
         ldh [hCollision_enBottom], a
         ; hCollision_enTop = -(bottom-Y) - $11
         ld a, [hl+]
         sub b
         cpl
-        sub $11
+        add collision_samusOneEnemy_enTop
         ldh [hCollision_enTop], a
     .endIf_A:
     
@@ -7868,12 +7602,12 @@ collision_samusOneEnemy: ;{ 00:3324
         ; hCollision_enLeft = (left+X) - $05
         ld a, [hl+]
         add b
-        sub $05
+        add collision_samusOneEnemy_enLeft
         ldh [hCollision_enLeft], a
         ; hCollision_enRight = (right+X) + $05
         ld a, [hl+]
         add b
-        add $05
+        add collision_samusOneEnemy_enRight
         ldh [hCollision_enRight], a
         jr .endIf_B
     .else_B:
@@ -7882,13 +7616,13 @@ collision_samusOneEnemy: ;{ 00:3324
         ld a, [hl+]
         sub b
         cpl
-        add $05
+        add collision_samusOneEnemy_enRight
         ldh [hCollision_enRight], a
         ; hCollision_enLeft = -(right-X) - $05
         ld a, [hl+]
         sub b
         cpl
-        sub $05
+        add collision_samusOneEnemy_enLeft
         ldh [hCollision_enLeft], a
     .endIf_B:
 

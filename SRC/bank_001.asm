@@ -3278,13 +3278,13 @@ alpha_getSpeedVector: ;{ 01:71CB - Called from bank 2
     ld hl, .angleTable
     ld a, [hEnemy.state] ; [$EA] - Metroid angle
     add a
-    ld e, a
-    ld d, $00
-    add hl, de
+    ld c, a
+    ld b, $00
+    add hl, bc
     ; Load target address
     ld a, [hl+]
-    ld c, [hl]
-    ld b, a
+    ld b, [hl]
+    ld c, a
 ret
 
 .angleTable: ; 01:71DB
@@ -3472,13 +3472,13 @@ gamma_getSpeedVector: ;{ 01:7319
     ld hl, .angleTable
     ld a, [hEnemy.state] ; [$EA] - Metroid angle
     add a
-    ld e, a
-    ld d, $00
-    add hl, de
+    ld c, a
+    ld b, $00
+    add hl, bc
     ; Load target address
     ld a, [hl+]
-    ld c, [hl]
-    ld b, a
+    ld b, [hl]
+    ld c, a
 ret
 
 .angleTable: ; 01:7329

@@ -676,6 +676,11 @@ jr .transferCollisionResults ; Exit
         set 2, b ; Missile drop
     
 .setExplosion:
+    ; Set AI
+    ld a, LOW(enAI_animateExplosion)
+    ldh [hEnemy.pAI_low], a
+    ld a, HIGH(enAI_animateExplosion)
+    ldh [hEnemy.pAI_high], a
     ; Set explosion flag with explosion and drop type
     ld a, b
     ldh [hEnemy.explosionFlag], a
@@ -1589,6 +1594,317 @@ enCollision_up:
         db  -8, -8,15<<1 + 0, $00
 
 ; End of enemy tilemap collision routines
+;------------------------------------------------------------------------------
+; Common enemy handler
+enemy_commonAI: ;{ 02:5630
+    ; Check if frozen
+    ldh a, [hEnemy.iceCounter]
+    and a
+        jr nz, enemy_animateIce
+.jumpToAI:
+    ld hl, hEnemy.pAI_low
+    ld a, [hl+]
+    ld h, [hl]
+    ld l, a
+    jp hl ; Jump to enemy AI !!!
+
+; Handles the ice beam timer and the unfreezing animation
+;  Called directly by the normal metroids
+enemy_animateIce: ;{ 02:5652
+    ; Check if sprite is a standard metroid
+    ; (the standard metroid will call this on its own terms)
+    ldh a, [hEnemy.spriteType]
+    cp SPRITE_METROID_1 ; $A0
+        jr z, enemy_commonAI.jumpToAI
+    sub SPRITE_METROID_2 ; $CE
+        jr z, enemy_commonAI.jumpToAI
+    dec a ; checks for SPRITE_METROID_3 ($CF)
+        jr z, enemy_commonAI.jumpToAI
+.call: ; 02:565F - Called directly by normal metroids
+    ; Act every other frame
+    ldh a, [hEnemy_frameCounter]
+    rrca
+        ret c
+    ; Do nothing except increment the ice counter if it is below $C4
+    ld hl, hEnemy.iceCounter
+    ld a, [hl]
+    cp $c4
+    ; Double increment to adjust for only doing this every other frame
+    inc [hl]
+    inc [hl]
+        ret c
+    cp $d0
+        ; Blink for a few frames
+        jp c, enemy_toggleVisibility.now
+    ; Clear ice counter
+    xor a
+    ld [hl+], a
+    ; Check health
+    ld a, [hl]
+    and a
+    jr z, .else_B
+        ; Unfreeze
+        xor a
+        ldh [hEnemy.stunCounter], a
+        ldh [hEnemy.status], a
+        ret
+    .else_B:
+        ; Kill
+        ld a, INIT_SFX_NOISE_ENEMY_KILLED
+        ld [sfxRequest_noise], a
+        jp enemy_deleteSelf_02
+;} end branch
+
+; Drop animation handler
+;  [hEnemy.counter] is used as a timer in this state
+enAI_animateDrop: ;{ 02:5692
+    ; Check and increment timer
+    ld hl, hEnemy.counter
+    ld a, [hl]
+    inc [hl]
+    cp $b0
+    jr z, .else_A
+        ; Have the drop pulsate more rapidly after $80 frames
+        cp $80
+            jp nc, enemy_flipSpriteId.twoFrame
+        ; Animate every 4th frame
+        jp enemy_flipSpriteId.fourFrame
+    .else_A:
+        ; Clear timer and drop type
+        xor a
+        ld [hl], a
+        ldh [hEnemy.dropType], a
+        ; Permanently kill enemy if applicable
+        jp enemy_deleteSelf_02
+;} end branch
+
+; Explosion animation handler
+; - Note that explosion and drop type is set in enemy_getDamagedOrGiveDrop
+enAI_animateExplosion: ;{ 02:56BF
+    ldh a, [hEnemy.explosionFlag]
+    bit 5, a
+        jr nz, .screwExplosion
+; Normal explosions
+    ld b, SPRITE_NORMAL_EXPLOSION_END - SPRITE_NORMAL_EXPLOSION_START + 1 ; $03
+    cp $11 ; Small health
+        jr z, .normalExplosion
+    ; Make explosions for other drops last an extra frame
+    inc b
+jr .normalExplosion
+
+.screwExplosion: ; Also, doors
+    ; Increment animation counter
+    ld hl, hEnemy.counter
+    ld a, [hl]
+    inc [hl]
+    ; Become drop after 6 frames
+    cp SPRITE_SCREW_EXPLOSION_END - SPRITE_SCREW_EXPLOSION_START + 1 ; $06
+        jr z, .becomeDrop
+    add SPRITE_SCREW_EXPLOSION_START ; $E2 ; Base sprite number of screw explosion
+    ldh [hEnemy.spriteType], a
+ret
+
+.normalExplosion:
+    ; Increment animation counter
+    ld hl, hEnemy.counter
+    ld a, [hl]
+    inc [hl]
+    ; Become drop after 3 or 4 frames
+    cp b
+        jr z, .becomeDrop
+    add SPRITE_NORMAL_EXPLOSION_START ; $E8 ; Base sprite number of normal explosion
+    ldh [hEnemy.spriteType], a
+ret
+
+.becomeDrop:
+    ; 50% chance of dropping nothing
+    ld a, [rDIV]
+    rrca
+        jp c, enemy_deleteSelf_02
+
+    ldh a, [hEnemy.explosionFlag]
+    and $0f
+        jp z, enemy_deleteSelf_02 ; Case 0 - Nothing/default?
+    dec a
+        jr z, .dropSmallHealth ; Case 1 - Small Health
+    dec a
+        jr z, .dropLargeHealth ; Case 2 - Large health
+
+    ; Missile drop
+        ld bc, ($04 << 8) | SPRITE_MISSILE_DROP ; $04EE ; drop type, sprite ID
+        jr .setDrop
+    .dropSmallHealth:
+        ld bc, ($01 << 8) | SPRITE_SMALL_HEALTH ; $01E0 ; drop type, sprite ID
+        jr .setDrop
+    .dropLargeHealth:
+        ld bc, ($02 << 8) | SPRITE_BIG_HEALTH ; $02EC ; drop type, sprite ID
+        jr .setDrop
+
+.setDrop:
+    ; Set drop and sprite type based on what's in bc
+    ld a, b
+    ldh [hEnemy.dropType], a
+    ld a, c
+    ldh [hEnemy.spriteType], a
+    ; set AI
+    ld a, LOW(enAI_animateDrop)
+    ldh [hEnemy.pAI_low], a
+    ld a, HIGH(enAI_animateDrop)
+    ldh [hEnemy.pAI_high], a
+    ; Clear counters
+    xor a
+    ldh [hEnemy.stunCounter], a
+    ldh [hEnemy.iceCounter], a
+    ldh [hEnemy.counter], a
+    ldh [hEnemy.explosionFlag], a
+ret
+
+.doNotDie:
+    ; Clear variables
+    xor a
+    ldh [hEnemy.stunCounter], a
+    ldh [hEnemy.iceCounter], a
+    ldh [hEnemy.explosionFlag], a
+    ; Increment this counter
+    inc a
+    ldh [hEnemy.counter], a
+ret
+;}
+
+; Metroid death branch
+enAI_metroidExplosion: ;{ 02:5732
+    ; If an projectile, delete self
+    ldh a, [hEnemy.spawnFlag]
+    cp enemySpawnFlag_06
+        jp z, enemy_deleteSelf_ff
+    ; If not a Metroid explosion, do AI
+    ldh a, [hEnemy.spriteType]
+    cp SPRITE_SCREW_EXPLOSION_START ; $E2
+        jp c, enemy_commonAI.jumpToAI
+    cp SPRITE_SCREW_EXPLOSION_END + 1 ; $E8
+        jp nc, enemy_commonAI.jumpToAI
+
+    ; Activate cutscene (freeze Samus) if not activated
+    ld hl, cutsceneActive
+    ld a, [hl]
+    and a
+    jr nz, .endIf_A
+        ld [hl], $01
+        call .forceOnscreen
+    .endIf_A:
+
+    ; Check counter
+    ld hl, hEnemy.counter
+    ld a, [hl]
+    cp SPRITE_SCREW_EXPLOSION_END - SPRITE_SCREW_EXPLOSION_START + 1 ; $06
+    jr z, .else_B
+        ; Set sprite type
+        add SPRITE_SCREW_EXPLOSION_START ; $E2 ; Base sprite number of explosion
+        ldh [hEnemy.spriteType], a
+        ; Increment animation counter
+        inc [hl]
+        ret
+    .else_B:
+        ; Restart animation counter
+        ld [hl], $00
+        ; Different states to make multiple explosions
+        ld hl, hEnemy.state
+        inc [hl]
+        ld a, [hl]
+        dec a ; State 1
+            jr z, .case_1
+        dec a ; State 2
+            jr z, .case_2
+        dec a ; State 3
+            jr z, .case_3
+        ; State 4
+    
+    ;.case_4:
+        ; Clear collision variables
+        ld a, $ff
+        ld hl, enSprCollision.weaponType
+        ld [hl+], a
+        ld [hl+], a
+        ld [hl], a
+        ; Clear flags
+        xor a
+        ld [metroid_state], a ; Ensure we're done with this branch
+        ld [cutsceneActive], a ; Unfreeze Samus
+        ; Delete self (permanently if possible)
+        jp enemy_deleteSelf_02
+    ; end if
+
+    .case_1: ; Left
+        ; Move left
+        ld hl, hEnemy.xPos
+        ld a, [hl]
+        sub $10
+        ld [hl], a
+        jp .forceOnscreen
+    
+    .case_2: ; Up right
+        ; Move up
+        ld hl, hEnemy.yPos
+        ld a, [hl]
+        sub $10
+        ld [hl], a
+      .moveRight:
+        ; Move right
+        ld hl, hEnemy.xPos
+        ld a, [hl]
+        add $10
+        ld [hl], a
+        jp .forceOnscreen
+    
+    .case_3: ; Down right
+        ; Move down
+        ld hl, hEnemy.yPos
+        ld a, [hl]
+        add $10
+        ld [hl], a
+        jr .moveRight
+; end cases
+
+; Forces explosion back onscreen
+.forceOnscreen: ; 02:57B3
+;.yPosCase
+    ld hl, hEnemy.yPos
+    ld a, [hl]
+    cp $f0
+        jr nc, .topEdge
+    cp $a0
+        jr nc, .bottomEdge
+    cp $0a
+        jr c, .topEdge
+
+.xPosCase:
+    inc l
+    ld a, [hl]
+    cp $f0
+        jr nc, .leftEdge
+    cp $a0
+        jr nc, .rightEdge
+    cp $0a
+        ret nc
+
+    .leftEdge:
+        ld [hl], $18
+        ret
+    
+    .bottomEdge:
+        ld [hl], $98
+        jr .xPosCase
+    
+    .topEdge:
+        ld [hl], $18
+        jr .xPosCase
+    
+    .rightEdge:
+        ld [hl], $98
+        ret
+;}
+;}
+
 ;------------------------------------------------------------------------------
 ; Item Orb and Item AI
 ;  Note 1: Orbs have even enemy IDs, items have odd enemy IDs
@@ -2823,373 +3139,20 @@ ret
 
 .animate: ; Animates by flipping between sprites $36 and $37
     ldh a, [hEnemy_frameCounter]
-    and $01
-    ret nz
+    rrca
+    ret c
 
     ldh a, [hEnemy.spriteType]
     cp SPRITE_ROCKICICLE_MOVING_1 ; $36
+    ld a, SPRITE_ROCKICICLE_MOVING_1 ; $36
     jr nz, .endIf_B
         inc a
-        ldh [hEnemy.spriteType], a
-            ret
     .endIf_B:
-    
-    ldh a, [hEnemy.spriteType]
-    cp SPRITE_ROCKICICLE_MOVING_2 ; $37
-    jr nz, .endIf_C
-        dec a
-        ldh [hEnemy.spriteType], a
-            ret
-    .endIf_C:
-    
-    ld a, SPRITE_ROCKICICLE_MOVING_1 ; $36
     ldh [hEnemy.spriteType], a
 ret
 ;}
 
-;------------------------------------------------------------------------------
-; Common enemy handler
-enemy_commonAI: ;{ 02:5630
-    ; Check if a drop
-    ldh a, [hEnemy.dropType]
-    and a
-        jr nz, enemy_animateDrop
-    ; Check if exploding/becoming a drop
-    ldh a, [hEnemy.explosionFlag]
-    and a
-        jp nz, enemy_animateExplosion
-    ; Check if frozen
-    ldh a, [hEnemy.iceCounter]
-    and a
-        jr nz, enemy_animateIce
-    ; Check if metroid has been killed?
-    ld a, [metroid_state]
-    cp $80
-        jp z, enemy_metroidExplosion
-.jumpToAI:
-    ld bc, hEnemy.pAI_high ;$fff2
-    ld a, [bc]
-    ld h, a
-    dec c
-    ld a, [bc]
-    ld l, a
-    jp hl ; Jump to enemy AI !!!
 
-; Default AI stub
-enAI_NULL: ; 02:5651
-    ret
-
-; Handles the ice beam timer and the unfreezing animation
-;  Called directly by the normal metroids
-enemy_animateIce: ;{ 02:5652
-    ; Check if sprite is a standard metroid
-    ; (the standard metroid will call this on its own terms)
-    ldh a, [hEnemy.spriteType]
-    cp SPRITE_METROID_1 ; $A0
-        jr z, enemy_commonAI.jumpToAI
-    sub SPRITE_METROID_2 ; $CE
-        jr z, enemy_commonAI.jumpToAI
-    dec a ; checks for SPRITE_METROID_3 ($CF)
-        jr z, enemy_commonAI.jumpToAI
-.call: ; 02:565F - Called directly by normal metroids
-    ; Act every other frame
-    ldh a, [hEnemy_frameCounter]
-    and $01
-        ret nz
-    ; Do nothing except increment the ice counter if it is below $C4
-    ld hl, hEnemy.iceCounter
-    ld a, [hl]
-    cp $c4
-    ; Double increment to adjust for only doing this every other frame
-    inc [hl]
-    inc [hl]
-        ret c
-    cp $d0
-    jr nc, .else_A
-        ; Blink for a few frames
-        ld hl, hEnemy.status
-        ld a, [hl]
-        xor $80
-        ld [hl], a
-        ret
-    .else_A:
-        ; Clear ice counter
-        xor a
-        ld [hl+], a
-        ; Check health
-        ld a, [hl]
-        and a
-        jr z, .else_B
-            ; Unfreeze
-            xor a
-            ldh [hEnemy.stunCounter], a
-            ldh [hEnemy.status], a
-            ret
-        .else_B:
-            ; Kill
-            ld a, INIT_SFX_NOISE_ENEMY_KILLED
-            ld [sfxRequest_noise], a
-            jp enemy_deleteSelf_02
-;} end branch
-
-; Drop animation handler
-;  [hEnemy.counter] is used as a timer in this state
-enemy_animateDrop: ;{ 02:5692
-    ; Check and increment timer
-    ld hl, hEnemy.counter
-    ld a, [hl]
-    inc [hl]
-    cp $b0
-    jr z, .else_A
-        ; Have the drop pulsate more rapidly after $80 frames
-        cp $80
-        jr nc, .else_B
-            ; Animate every 4th frame
-            ldh a, [hEnemy_frameCounter]
-            and $03
-                ret nz
-            jr .endIf_B
-        .else_B:
-            ; Animate every other frame
-            ldh a, [hEnemy_frameCounter]
-            and $01
-                ret nz
-        .endIf_B:
-        ; Flip low bit of sprite type
-        ld hl, hEnemy.spriteType
-        ld a, [hl]
-        xor $01
-        ld [hl], a
-        ret
-    .else_A:
-        ; Clear timer and drop type
-        xor a
-        ld [hl], a
-        ldh [hEnemy.dropType], a
-        ; Permanently kill enemy if applicable
-        jp enemy_deleteSelf_02
-;} end branch
-
-; Explosion animation handler
-; - Note that explosion and drop type is set in enemy_getDamagedOrGiveDrop
-enemy_animateExplosion: ;{ 02:56BF
-    bit 5, a
-        jr nz, .screwExplosion
-; Normal explosions
-    ld b, SPRITE_NORMAL_EXPLOSION_END - SPRITE_NORMAL_EXPLOSION_START + 1 ; $03
-    cp $11 ; Small health
-        jr z, .normalExplosion
-    ; Make explosions for other drops last an extra frame
-    inc b
-jr .normalExplosion
-
-.screwExplosion: ; Also, doors
-    ; Increment animation counter
-    ld hl, hEnemy.counter
-    ld a, [hl]
-    inc [hl]
-    ; Become drop after 6 frames
-    cp SPRITE_SCREW_EXPLOSION_END - SPRITE_SCREW_EXPLOSION_START + 1 ; $06
-        jr z, .becomeDrop
-    add SPRITE_SCREW_EXPLOSION_START ; $E2 ; Base sprite number of screw explosion
-    ldh [hEnemy.spriteType], a
-ret
-
-.normalExplosion:
-    ; Increment animation counter
-    ld hl, hEnemy.counter
-    ld a, [hl]
-    inc [hl]
-    ; Become drop after 3 or 4 frames
-    cp b
-        jr z, .becomeDrop
-    add SPRITE_NORMAL_EXPLOSION_START ; $E8 ; Base sprite number of normal explosion
-    ldh [hEnemy.spriteType], a
-ret
-
-.becomeDrop:
-    ; 50% chance of dropping nothing
-    ld a, [rDIV]
-    rrca
-        jp c, enemy_deleteSelf_02
-
-    ldh a, [hEnemy.explosionFlag]
-    and $0f
-        jp z, enemy_deleteSelf_02 ; Case 0 - Nothing/default?
-    dec a
-        jr z, .dropSmallHealth ; Case 1 - Small Health
-    dec a
-        jr z, .dropLargeHealth ; Case 2 - Large health
-
-    ; Missile drop
-        ld bc, ($04 << 8) | SPRITE_MISSILE_DROP ; $04EE ; drop type, sprite ID
-        jr .setDrop
-    .dropSmallHealth:
-        ld bc, ($01 << 8) | SPRITE_SMALL_HEALTH ; $01E0 ; drop type, sprite ID
-        jr .setDrop
-    .dropLargeHealth:
-        ld bc, ($02 << 8) | SPRITE_BIG_HEALTH ; $02EC ; drop type, sprite ID
-        jr .setDrop
-
-.setDrop:
-    ; Set drop and sprite type based on what's in bc
-    ld a, b
-    ldh [hEnemy.dropType], a
-    ld a, c
-    ldh [hEnemy.spriteType], a
-    ; Clear counters
-    xor a
-    ldh [hEnemy.stunCounter], a
-    ldh [hEnemy.iceCounter], a
-    ldh [hEnemy.counter], a
-    ldh [hEnemy.explosionFlag], a
-ret
-
-.doNotDie:
-    ; Clear variables
-    xor a
-    ldh [hEnemy.stunCounter], a
-    ldh [hEnemy.iceCounter], a
-    ldh [hEnemy.explosionFlag], a
-    ; Increment this counter
-    inc a
-    ldh [hEnemy.counter], a
-ret
-;}
-
-; Metroid death branch
-enemy_metroidExplosion: ;{ 02:5732
-    ; If an projectile, delete self
-    ldh a, [hEnemy.spawnFlag]
-    cp enemySpawnFlag_06
-        jp z, enemy_deleteSelf_ff
-    ; If not a Metroid explosion, do AI
-    ldh a, [hEnemy.spriteType]
-    cp SPRITE_SCREW_EXPLOSION_START ; $E2
-        jp c, enemy_commonAI.jumpToAI
-    cp SPRITE_SCREW_EXPLOSION_END + 1 ; $E8
-        jp nc, enemy_commonAI.jumpToAI
-
-    ; Activate cutscene (freeze Samus) if not activated
-    ld hl, cutsceneActive
-    ld a, [hl]
-    and a
-    jr nz, .endIf_A
-        ld [hl], $01
-        call .forceOnscreen
-    .endIf_A:
-
-    ; Check counter
-    ld hl, hEnemy.counter
-    ld a, [hl]
-    cp SPRITE_SCREW_EXPLOSION_END - SPRITE_SCREW_EXPLOSION_START + 1 ; $06
-    jr z, .else_B
-        ; Set sprite type
-        add SPRITE_SCREW_EXPLOSION_START ; $E2 ; Base sprite number of explosion
-        ldh [hEnemy.spriteType], a
-        ; Increment animation counter
-        inc [hl]
-        ret
-    .else_B:
-        ; Restart animation counter
-        ld [hl], $00
-        ; Different states to make multiple explosions
-        ld hl, hEnemy.state
-        inc [hl]
-        ld a, [hl]
-        dec a ; State 1
-            jr z, .case_1
-        dec a ; State 2
-            jr z, .case_2
-        dec a ; State 3
-            jr z, .case_3
-        ; State 4
-    
-    ;.case_4:
-        ; Clear collision variables
-        ld a, $ff
-        ld hl, enSprCollision.weaponType
-        ld [hl+], a
-        ld [hl+], a
-        ld [hl], a
-        ; Clear flags
-        xor a
-        ld [metroid_state], a ; Ensure we're done with this branch
-        ld [cutsceneActive], a ; Unfreeze Samus
-        ; Delete self (permanently if possible)
-        jp enemy_deleteSelf_02
-    ; end if
-
-    .case_1: ; Left
-        ; Move left
-        ld hl, hEnemy.xPos
-        ld a, [hl]
-        sub $10
-        ld [hl], a
-        jp .forceOnscreen
-    
-    .case_2: ; Up right
-        ; Move up
-        ld hl, hEnemy.yPos
-        ld a, [hl]
-        sub $10
-        ld [hl], a
-      .moveRight:
-        ; Move right
-        ld hl, hEnemy.xPos
-        ld a, [hl]
-        add $10
-        ld [hl], a
-        jp .forceOnscreen
-    
-    .case_3: ; Down right
-        ; Move down
-        ld hl, hEnemy.yPos
-        ld a, [hl]
-        add $10
-        ld [hl], a
-        jr .moveRight
-; end cases
-
-; Forces explosion back onscreen
-.forceOnscreen: ; 02:57B3
-;.yPosCase
-    ld hl, hEnemy.yPos
-    ld a, [hl]
-    cp $f0
-        jr nc, .topEdge
-    cp $a0
-        jr nc, .bottomEdge
-    cp $0a
-        jr c, .topEdge
-
-.xPosCase:
-    inc l
-    ld a, [hl]
-    cp $f0
-        jr nc, .leftEdge
-    cp $a0
-        jr nc, .rightEdge
-    cp $0a
-        ret nc
-
-    .leftEdge:
-        ld [hl], $18
-        ret
-    
-    .bottomEdge:
-        ld [hl], $98
-        jr .xPosCase
-    
-    .topEdge:
-        ld [hl], $18
-        jr .xPosCase
-    
-    .rightEdge:
-        ld [hl], $98
-        ret
-;}
-;}
 
 ;------------------------------------------------------------------------------
 ; Tsumuri/Needler/Moheek AI (crawlers)
@@ -3216,12 +3179,7 @@ jr .concaveChecks
 
 .moveAndAnimate:
     call crawler_move
-    ldh a, [hEnemy_frameCounter]
-    and $01
-        ret nz
-    ld hl, hEnemy.spriteType
-    call enemy_flipSpriteId.now
-ret
+    jp enemy_flipSpriteId.twoFrame
 
 ; Check inside corners
 .concaveChecks:
@@ -3418,11 +3376,7 @@ jr .concaveChecks
 
 .moveAndAnimate:
     call crawler_move
-    ldh a, [hEnemy_frameCounter]
-    and $01
-        ret nz
-    call enemy_flipSpriteId.now
-ret
+    jp enemy_flipSpriteId.twoFrame
 
 ; Check inside corners
 .concaveChecks:
@@ -3751,8 +3705,7 @@ ret
 ; Uses spritemaps 12h and 13h
 enAI_smallBug: ;{ 02:5ABF
     call enemy_flipSpriteId.now ; Animate
-    call .act
-ret
+    ; fallthrough
 
 .act:
     ; Turn around when frame counter reaches $40
@@ -3778,8 +3731,7 @@ ret
 
     .flip:
     ld [hl], $00
-    call enemy_flipHorizontal.now
-ret
+    jp enemy_flipHorizontal.now
 ;}
 
 ;------------------------------------------------------------------------------
@@ -7068,8 +7020,12 @@ ret
     .endIf_E:
 
     call alpha_getSpeedVector_farCall ; Translate angle to velocity vector
-    call .lungeMovement ; Move
-    jp .animate ; Animate
+    call metroidLungeMovement ; Move
+    ; animate
+    ldh a, [hEnemy.spriteType]
+    xor SPRITE_ALPHA_1 ^ SPRITE_ALPHA_2 ; $07
+    ldh [hEnemy.spriteType], a
+ret
 
 .screwReaction:
     call metroid_screwReaction
@@ -7197,10 +7153,15 @@ ret
 jr .startFight
 
 
+;}
+
+;--------------------------------------
+; Common metroid routines
+
 ; BC should contain the YYXX movement vector
 ; (each component is in sign-magnitude format)
-; Also used by the Gamma Metroid
-.lungeMovement: ; 02:6DD4
+; Alpha and Gamma Metroid
+metroidLungeMovement: ; 02:6DD4
     push bc
         ld a, b
         and a
@@ -7265,17 +7226,6 @@ jr .startFight
         ldh [hEnemy.xPos], a
         ret
 ; end proc
-
-.animate: ; 02:6E39
-    ld hl, hEnemy.spriteType
-    ld a, [hl]
-    xor SPRITE_ALPHA_1 ^ SPRITE_ALPHA_2 ; $07
-    ld [hl], a
-ret
-;}
-
-;--------------------------------------
-; Common metroid routines
 
 ; Determine direction of screw attack knockback
 metroid_screwReaction: ;{ 02:6E41
@@ -7792,7 +7742,7 @@ ret
     cp $0f
     jr nc, .else_J
         call gamma_getSpeedVector_farCall
-        call enAI_alphaMetroid.lungeMovement
+        call metroidLungeMovement
         ld a, SPRITE_GAMMA_2 ; $B0
         ldh [hEnemy.spriteType], a
         ret
@@ -8620,7 +8570,6 @@ ret
     ; Ignore vertical shots
     ld a, [enemy_weaponDir]
     ld b, a
-    ld a, b
     and $03
         jr z, .plink
     ; Check if hit from front or behind
@@ -8663,13 +8612,12 @@ ret
     ld [sfxRequest_noise], a
     ; Apply knockback
     bit 0, b
+    ldh a, [hEnemy.xPos]
     jr z, .else_B
-        ldh a, [hEnemy.xPos]
         add $05
         ldh [hEnemy.xPos], a
         ret
     .else_B:
-        ldh a, [hEnemy.xPos]
         sub $05
         cp $10
             ret c
@@ -8951,11 +8899,7 @@ ret
     .endIf_K:
 
     ld [hl], a
-    ldh a, [hEnemy_frameCounter]
-    and $03
-        ret nz
-    call enemy_flipSpriteId.now
-ret
+    jp enemy_flipSpriteId.fourFrame
 
 .fireballHit:
     xor a
@@ -9468,8 +9412,7 @@ enAI_babyMetroid: ;{ 02:7BE5
     call enemy_seekSamus_farCall
     
     call baby_checkBlocks
-    call baby_keepOnscreen
-ret
+    jp baby_keepOnscreen
 
 .case_1: ; case 1 - Metroid moves up from the egg
     call enAI_zetaMetroid.oscillateWide ; Oscillate horizontally
@@ -9876,9 +9819,15 @@ metroid_death:
     ld a, INIT_SFX_NOISE_METROID_KILLED
     ld [sfxRequest_noise], a
 .omega:
-    ; Prep explosion
+    ; Set explosion state
     ld a, $80
     ld [metroid_state], a
+    ; Set AI
+    ld a, LOW(enAI_metroidExplosion)
+    ldh [hEnemy.pAI_low], a
+    ld a, HIGH(enAI_metroidExplosion)
+    ldh [hEnemy.pAI_high], a
+    ; Set sprite
     ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
     ldh [hEnemy.spriteType], a
     ; Play metroid killed jingle

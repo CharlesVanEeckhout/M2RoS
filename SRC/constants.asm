@@ -38,7 +38,21 @@ def samusOriginY_toSpinJump = samusOriginY_toCenter - $02
     def samusOriginY_toSpinJumpBG = samusOriginY_toCenter - $00
 def samusOriginY_toMorph = samusOriginY_toCenter + $06
 def samusOriginY_toBottom = samusOriginY_toCenter + $12
-    
+
+def samusOriginX_toSpiderLeft = samusOriginX_toLeft - $01
+def samusOriginX_toSpiderRight = samusOriginX_toRight + $01
+def samusOriginX_toSpiderCenter = (samusOriginX_toSpiderLeft + samusOriginX_toSpiderRight) / 2
+
+def samusOriginY_toSpiderTop = samusOriginY_toMorph - $02
+def samusOriginY_toSpiderBottom = samusOriginY_toBottom + $00
+def samusOriginY_toSpiderCenter = (samusOriginY_toSpiderTop + samusOriginY_toSpiderBottom) / 2
+
+; coll
+
+def collision_samusOneEnemy_enTop = -$11
+def collision_samusOneEnemy_enBottom = -$04
+def collision_samusOneEnemy_enLeft = -$05
+def collision_samusOneEnemy_enRight = $05
 
 ; Samus' Gear constants
 ;  Bitfields
