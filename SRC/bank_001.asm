@@ -2531,11 +2531,9 @@ destroyBlock: ;{ 01:56E9
     ; Get address of tile
     call getTilemapAddress
     ; Load return arg into HL
-    ld a, [pTilemapDestLow]
+    ld a, l
     and %11011110 ; Bit-fiddling to ensure it's the top-left corner of the tile
     ld l, a
-    ld a, [pTilemapDestHigh]
-    ld h, a
     
     ld de, $001f ; Distance in memory between top-right and bottom-left tile
 
@@ -2570,11 +2568,9 @@ ret ;}
     ; Get address of tile
     call getTilemapAddress
     ; Load return arg into HL
-    ld a, [pTilemapDestLow]
+    ld a, l
     and %11011110 ; Bit-fiddling to ensure it's the top-left corner of the tile
     ld l, a
-    ld a, [pTilemapDestHigh]
-    ld h, a
     
     ld de, $001f ; Distance in memory between top-right and bottom-left tile
     
@@ -2610,11 +2606,9 @@ ret ;}
     ; Get address of tile
     call getTilemapAddress
     ; Load return arg into HL
-    ld a, [pTilemapDestLow]
+    ld a, l
     and %11011110 ; Bit-fiddling to ensure it's the top-left corner of the tile
     ld l, a
-    ld a, [pTilemapDestHigh]
-    ld h, a
     
     ld de, $001f ; Distance in memory between top-right and bottom-left tile
     
@@ -2644,11 +2638,9 @@ ret ;}
     ; Get address of tile
     call getTilemapAddress
     ; Load return arg into HL
-    ld a, [pTilemapDestLow]
+    ld a, l
     and %11011110 ; Bit-fiddling to ensure it's the top-left corner of the tile
     ld l, a
-    ld a, [pTilemapDestHigh]
-    ld h, a
     
     ld de, $001f ; Distance in memory between top-right and bottom-left tile
     

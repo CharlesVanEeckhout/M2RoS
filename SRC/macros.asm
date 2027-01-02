@@ -20,7 +20,7 @@ ENDM
 ; Switch to another bank (based off some other expression)
 MACRO switchBankVar
     ld a, \1
-    ld [bankRegMirror], a
+    ldh [hBankRegMirror], a
     ld [rROM2B], a
 ENDM
 

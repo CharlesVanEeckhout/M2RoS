@@ -117,9 +117,9 @@ processEnemies: ;{ 02:409E
     ; Load sizeOf(enemy struct)
     ld de, enemyDataSlotSize
     ; Load first enemy to process (not $C600 we went over the CPU budget for the previous frame)
-    ld a, [enemy_pFirstEnemyLow]
+    ld a, [enemy_pFirstEnemy]
     ld l, a
-    ld a, [enemy_pFirstEnemyHigh]
+    ld a, [enemy_pFirstEnemy+1]
     ld h, a
     ; Check if we're okay to start processing enemies from the beginning again.
     ld a, [enemy_sameEnemyFrameFlag]
@@ -167,9 +167,9 @@ processEnemies: ;{ 02:409E
         ; Reload sizeOf(enemy struct)
         ld de, enemyDataSlotSize ; $0020
         ; Reload enemy base address
-        ldh a, [hEnemyWramAddrLow]
+        ldh a, [hEnemyWramAddr]
         ld l, a
-        ldh a, [hEnemyWramAddrHigh]
+        ldh a, [hEnemyWramAddr+1]
         ld h, a
         ; Stop processing enemies (to avoid lag)
         ld a, [rLY]
@@ -188,9 +188,9 @@ processEnemies: ;{ 02:409E
     ; Save address of next enemy to start on them for the next frame
     add hl, de
     ld a, l
-    ld [enemy_pFirstEnemyLow], a
+    ld [enemy_pFirstEnemy], a
     ld a, h
-    ld [enemy_pFirstEnemyHigh], a
+    ld [enemy_pFirstEnemy+1], a
     ; Do not start from the beginning
     ld hl, enemy_sameEnemyFrameFlag
     inc [hl]
@@ -199,9 +199,9 @@ processEnemies: ;{ 02:409E
 .allEnemiesDone:
     ; Start from the first enemy next time
     xor a
-    ld [enemy_pFirstEnemyLow], a
+    ld [enemy_pFirstEnemy], a
     ld a, HIGH(enemyDataSlots)
-    ld [enemy_pFirstEnemyHigh], a
+    ld [enemy_pFirstEnemy+1], a
     ; Set flag so enemies are only processed every other frame (30 FPS)
     ld hl, enemy_sameEnemyFrameFlag
     ld a, [hl]
@@ -244,9 +244,9 @@ inGame_loadEnemySaveFlags: ;{ 02:412F
 
     ; Reset first enemy data slot
     ld a, HIGH(enemyDataSlots)
-    ld [enemy_pFirstEnemyHigh], a
+    ld [enemy_pFirstEnemy+1], a
     xor a
-    ld [enemy_pFirstEnemyLow], a
+    ld [enemy_pFirstEnemy], a
     ; Clear other variables
     ld [metroid_state], a
     ld [metroid_fightActive], a
@@ -370,12 +370,12 @@ inGame_saveAndLoadEnemySaveFlags: ;{ 02:418C
 
     ; Clear some variables
     xor a
-    ld [enemy_pFirstEnemyLow], a
+    ld [enemy_pFirstEnemy], a
     ld [enemiesLeftToProcess], a
     ld [enemy_sameEnemyFrameFlag], a
     ; Reset first enemy to process
     ld a, HIGH(enemyDataSlots)
-    ld [enemy_pFirstEnemyHigh], a
+    ld [enemy_pFirstEnemy+1], a
     ; Clear collision variables
     ld a, $ff
     ld [enSprCollision.weaponType], a
@@ -434,11 +434,11 @@ enemy_getDamagedOrGiveDrop: ;{ 02:4239
     ld a, [hl+]
     cp samusWeapon_inactive
         ret z
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     cp [hl]
         ret nz
     inc hl
-    ldh a, [hEnemyWramAddrHigh]
+    ldh a, [hEnemyWramAddr+1]
     cp [hl]
         ret nz
 
@@ -678,9 +678,9 @@ jr .transferCollisionResults ; Exit
 .setExplosion:
     ; Set AI
     ld a, LOW(enAI_animateExplosion)
-    ldh [hEnemy.pAI_low], a
+    ldh [hEnemy.pAI], a
     ld a, HIGH(enAI_animateExplosion)
-    ldh [hEnemy.pAI_high], a
+    ldh [hEnemy.pAI+1], a
     ; Set explosion flag with explosion and drop type
     ld a, b
     ldh [hEnemy.explosionFlag], a
@@ -764,9 +764,9 @@ weaponDamageTable: ; 02:43C8
 enemy_moveFromWramToHram: ;{ 02:43D2
     ; Save WRAM address of current enemy
     ld a, l
-    ldh [hEnemyWramAddrLow], a
+    ldh [hEnemyWramAddr], a
     ld a, h
-    ldh [hEnemyWramAddrHigh], a
+    ldh [hEnemyWramAddr+1], a
     ; Copy first 15 bytes of information
     ld b, $0f
     ld de, hEnemyWorkingHram ; $FFE0
@@ -780,7 +780,7 @@ enemy_moveFromWramToHram: ;{ 02:43D2
     ldh [hEnemy.maxHealth], a
     ; Load spawn flag, spawn number, and AI pointer to $FFEF-$FFF2
     ; First get the address to them
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     add $1c
     ld l, a
     ; Then load them
@@ -825,9 +825,9 @@ enemy_moveFromHramToWram: ;{ 02:4421
     ; Copy first 15 bytes from HRAM to WRAM
     ld b, $0f
     ld de, hEnemyWorkingHram ; $FFE0
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     ld l, a
-    ldh a, [hEnemyWramAddrHigh]
+    ldh a, [hEnemyWramAddr+1]
     ld h, a
     .loop:
         ld a, [de]
@@ -844,7 +844,7 @@ enemy_moveFromHramToWram: ;{ 02:4421
     ; NOTE: The initial health value is not copied here
 
     ; Get WRAM address of the last few bytes
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     add $1c
     ld l, a
     ; Move spawn flag
@@ -856,9 +856,9 @@ enemy_moveFromHramToWram: ;{ 02:4421
     ld [hl+], a
     ld b, a ; Save spawn number for later
     ; Move AI pointer
-    ldh a, [hEnemy.pAI_low]
+    ldh a, [hEnemy.pAI]
     ld [hl+], a
-    ldh a, [hEnemy.pAI_high]
+    ldh a, [hEnemy.pAI+1]
     ld [hl], a
 ; Save spawn flag
     ; Get address for spawn flag
@@ -869,9 +869,9 @@ enemy_moveFromHramToWram: ;{ 02:4421
     ld a, [de]
     ld [hl], a
     ; Check status of enemy
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     ld l, a
-    ldh a, [hEnemyWramAddrHigh]
+    ldh a, [hEnemyWramAddr+1]
     ld h, a
     ld a, [hl]
     cp $ff
@@ -938,7 +938,7 @@ deleteOffscreenEnemy: ;{ 02:4464
     dec [hl]
     ; Clear collision variables if these addresses are equal
     ld hl, enSprCollision.pEnemyHigh
-    ld de, hEnemyWramAddrHigh
+    ld de, hEnemyWramAddr+1
     ld a, [de]
     cp [hl]
     jr nz, .endIf_C
@@ -1602,7 +1602,7 @@ enemy_commonAI: ;{ 02:5630
     and a
         jr nz, enemy_animateIce
 .jumpToAI:
-    ld hl, hEnemy.pAI_low
+    ld hl, hEnemy.pAI
     ld a, [hl+]
     ld h, [hl]
     ld l, a
@@ -1748,9 +1748,9 @@ ret
     ldh [hEnemy.spriteType], a
     ; set AI
     ld a, LOW(enAI_animateDrop)
-    ldh [hEnemy.pAI_low], a
+    ldh [hEnemy.pAI], a
     ld a, HIGH(enAI_animateDrop)
-    ldh [hEnemy.pAI_high], a
+    ldh [hEnemy.pAI+1], a
     ; Clear counters
     xor a
     ldh [hEnemy.stunCounter], a
@@ -1931,9 +1931,9 @@ enAI_itemOrb: ;{ 02:4DD3
 
     ; Save collision results
     ld [itemOrb_collisionType], a
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     ld [itemOrb_pEnemyWramLow], a
-    ldh a, [hEnemyWramAddrHigh]
+    ldh a, [hEnemyWramAddr+1]
     ld [itemOrb_pEnemyWramHigh], a
     
     ; Branch ahead if not orb
@@ -2415,13 +2415,7 @@ ret
     ld [hl], a
     ; Animate
   .flipSpriteId: ; 02:5161
-    ld a, [hFrameCounter]
-    and $06
-        ret nz
-    ldh a, [hEnemy.spriteType]
-    xor $01
-    ldh [hEnemy.spriteType], a
-ret
+    jp enemy_flipSpriteId.fourFrame
 
 ; Subroutine, not a state
 .jump: ; 02:516E
@@ -2488,16 +2482,15 @@ ret
     ld hl, .jumpSpeedTable_low
   .jumpAndAnimate:
     call enAI_arachnus.jump
-    jr nz, .else_D ; Animate spin
-        jr enAI_arachnus.flipSpriteId
-    .else_D: ; Done bouncing
-        ; Set timer
-        ld a, $04
-        ld [arachnus_actionTimer], a
-        ; Move to state 3
-        ld hl, hEnemy.generalVar
-        ld [hl], $03
-        ret
+        jr z, enAI_arachnus.flipSpriteId
+    ; Done bouncing
+    ; Set timer
+    ld a, $04
+    ld [arachnus_actionTimer], a
+    ; Move to state 3
+    ld a, $03
+    ldh [hEnemy.generalVar], a
+    ret
 
 .state_3: ; 02:51CE - State 3 - Standing up (part 1)
     ld a, [arachnus_actionTimer]
@@ -2591,7 +2584,7 @@ ret
     ld [hl], $ff
     ld a, SPRITE_SPRING_BALL_ITEM ; Spring Ball
     ldh [hEnemy.spriteType], a
-    ld hl, hEnemy.pAI_low ;$fff1
+    ld hl, hEnemy.pAI ;$fff1
     ld de, enAI_itemOrb ;$4dd3
     ld [hl], e
     inc l
@@ -4491,13 +4484,13 @@ enAI_pipeBug: ;{ 02:5F67
     ld a, l
     add $0b
     ld l, a
-    ldh a, [hEnemyWramAddrHigh]
+    ldh a, [hEnemyWramAddr+1]
     cp $c6
     jr nz, .else_C
-        ldh a, [hEnemyWramAddrLow]
+        ldh a, [hEnemyWramAddr]
         jr .endIf_C
     .else_C:
-        ldh a, [hEnemyWramAddrLow]
+        ldh a, [hEnemyWramAddr]
         add $10
     .endIf_C:
     ld [hl+], a
@@ -7273,8 +7266,7 @@ metroid_screwReaction: ;{ 02:6E41
     xor a
     ldh [hEnemy.counter], a
     ldh [hEnemy.state], a
-    call metroid_screwKnockback
-ret
+    jr metroid_screwKnockback
 
 .setRight:
     xor a ; Right
@@ -7792,8 +7784,8 @@ ret
 ; Gamma Projectile code
 .projectileCode: ; 02:71DA
     ldh a, [hEnemy_frameCounter]
-    and $01
-        ret nz
+    rrca
+        ret c
     ld hl, hEnemy.spriteType
     ld a, [hl]
     cp SPRITE_GAMMA_BOLT_1 ; $AE
@@ -7839,70 +7831,6 @@ ret
                 ret
 ;}
 
-;------------------------------------------------------------------------------
-; Note that the caller function needs to set enemy_tempSpawnFlag
-; - $06 is a common value for spawned projectiles
-; - If the spawned object should tell the parent it is dead, then
-;    the return value of enemy_createLinkForChildObject should be used
-enemy_spawnObject: ;{ Procedure has two entry points
-    .shortHeader: ; 02:7231
-        ld b, $07
-        jr .start
-    .longHeader: ;02:7235
-        ld b, $0a
-.start:
-
-    .loadLoop_A:
-        ld a, [de]
-        ld [hl+], a
-        inc de
-        dec b
-    jr nz, .loadLoop_A
-    ; Save max health to C
-    ld c, a
-    ; Clear 4 bytes (drop type, explosion flag, Y/X screens away)
-    xor a
-    ld b, $04
-    .clearLoop:
-        ld [hl+], a
-        dec b
-    jr nz, .clearLoop
-    ; Save max health properly
-    ld [hl], c
-    
-    ; Set spawn flag to provided temp value
-    ld a, l
-    add $0b
-    ld l, a
-    ld a, [enemy_tempSpawnFlag]
-    ld [hl+], a
-    
-    ; Load spawn number and AI pointer
-    ld b, $03
-    .loadLoop_B:
-        ld a, [de]
-        ld [hl+], a
-        inc de
-        dec b
-    jr nz, .loadLoop_B
-
-    ; Load spawn flag into enemySpawnFlags[spawnNumber]
-    dec l
-    dec l
-    dec l
-    ld a, [hl]
-    ld hl, enemySpawnFlags
-    ld l, a
-    ld a, [enemy_tempSpawnFlag]
-    ld [hl], a
-    ; Increment total number of enemies and number of active enemies
-    ld hl, numEnemies.total
-    inc [hl]
-    inc l
-    inc [hl]
-ret
-;}
-;}
 
 ;------------------------------------------------------------------------------
 ; Zeta Metroid AI
@@ -9723,7 +9651,7 @@ enemy_getSamusCollisionResults: ;{ 02:7DA0
     ld c, a
     ; Check if enCollision_pEnemy is equal to the current enemy pointer in HRAM
     ld hl, enSprCollision.pEnemyHigh
-    ld de, hEnemyWramAddrHigh
+    ld de, hEnemyWramAddr+1
     ld a, [de]
     cp [hl]
         ret nz
@@ -9824,9 +9752,9 @@ metroid_death:
     ld [metroid_state], a
     ; Set AI
     ld a, LOW(enAI_metroidExplosion)
-    ldh [hEnemy.pAI_low], a
+    ldh [hEnemy.pAI], a
     ld a, HIGH(enAI_metroidExplosion)
-    ldh [hEnemy.pAI_high], a
+    ldh [hEnemy.pAI+1], a
     ; Set sprite
     ld a, SPRITE_SCREW_EXPLOSION_START ; $E2
     ldh [hEnemy.spriteType], a
@@ -9912,9 +9840,9 @@ ret
 ; When used in conjunction with a child-object spawner routine,
 ;  this makes a child object point to its parent
 enemy_createLinkForChildObject: ;{ 02:6B21
-    ldh a, [hEnemyWramAddrHigh]
+    ldh a, [hEnemyWramAddr+1]
     cp $c6
-    ldh a, [hEnemyWramAddrLow]
+    ldh a, [hEnemyWramAddr]
     jr z, .endIf
         add $10
     .endIf:
@@ -10026,5 +9954,71 @@ enemy_deleteSelf_02:
     ld a, enemySpawnFlag_02
     ldh [hEnemy.spawnFlag], a
     ret
+
+
+;------------------------------------------------------------------------------
+; Note that the caller function needs to set enemy_tempSpawnFlag
+; - $06 is a common value for spawned projectiles
+; - If the spawned object should tell the parent it is dead, then
+;    the return value of enemy_createLinkForChildObject should be used
+enemy_spawnObject: ;{ Procedure has two entry points
+    .shortHeader: ; 02:7231
+        ld b, $07
+        jr .start
+    .longHeader: ;02:7235
+        ld b, $0a
+.start:
+
+    .loadLoop_A:
+        ld a, [de]
+        ld [hl+], a
+        inc de
+        dec b
+    jr nz, .loadLoop_A
+    ; Save max health to C
+    ld c, a
+    ; Clear 4 bytes (drop type, explosion flag, Y/X screens away)
+    xor a
+    ld b, $04
+    .clearLoop:
+        ld [hl+], a
+        dec b
+    jr nz, .clearLoop
+    ; Save max health properly
+    ld [hl], c
+    
+    ; Set spawn flag to provided temp value
+    ld a, l
+    add $0b
+    ld l, a
+    ld a, [enemy_tempSpawnFlag]
+    ld [hl+], a
+    
+    ; Load spawn number and AI pointer
+    ld b, $03
+    .loadLoop_B:
+        ld a, [de]
+        ld [hl+], a
+        inc de
+        dec b
+    jr nz, .loadLoop_B
+
+    ; Load spawn flag into enemySpawnFlags[spawnNumber]
+    dec l
+    dec l
+    dec l
+    ld a, [hl]
+    ld hl, enemySpawnFlags
+    ld l, a
+    ld a, [enemy_tempSpawnFlag]
+    ld [hl], a
+    ; Increment total number of enemies and number of active enemies
+    ld hl, numEnemies.total
+    inc [hl]
+    inc l
+    inc [hl]
+ret
+;}
+;}
 
 bank2_freespace: ; 02:7E05 - Freespace 

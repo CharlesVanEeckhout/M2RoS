@@ -47,47 +47,20 @@ hTemp:: ; Temp variables? Uncertain. Don't use these names in code until we have
 ;    Projectile Y offset from Samus (see $1:4E8A)
 ;}
 hGameMode:: ds 1 ; $FF9B ; Game mode
-;{
-;    0: Boot
-;    1: Title screen
-;    2: Loading save 2
-;    3: Loading save 3
-;    4: In-game
-;    5: Dead
-;    6: Dying
-;    7: Game over
-;    8: Paused
-;    9: Save to SRAM
-;    Ah: Unused
-;    Bh: Start new game
-;    Ch: Load from save
-;    Dh: RET
-;    Eh: RET
-;    Fh: Unused. Identical to 7, set by game mode Ah
-;    10h: Unused. Game cleared
-;    11h: Unused. Functionally identical to 7, set by game mode 10h
-;    12h: Reached the gunship
-;    13h: Credits
-;}
 
 OAM_DMA:: ds $0a ; $FFA0-$FFA9: OAM DMA routine
 
 hMapUpdate:
-.destAddrLow:  ds 1 ; $FFAA - VRAM tilemap metatile update address. $FFAA = $9800 + ([row block to update] * 32 + [column block to update]) * 2
-.destAddrHigh: ds 1 ; $FFAB - (high byte)
-.srcScreen:    ds 1 ; $FFAC - Map index of screen for metatile update. ($YX format)
-.srcBlock:     ds 1 ; $FFAD - Screen index of block for metatile update. ($YX format)
-.size:         ds 1 ; $FFAE - Number of blocks to update
-.buffPtrLow:   ds 1 ; $FFAF - Stack pointer for metatile update entries (low byte)
-.buffPtrHigh:  ds 1 ; $FFB0 - (high byte)
+.destAddr: ds 2 ; $FFAA - VRAM tilemap metatile update address. $FFAA = $9800 + ([row block to update] * 32 + [column block to update]) * 2
+.srcScreen: ds 1 ; $FFAC - Map index of screen for metatile update. ($YX format)
+.srcBlock: ds 1 ; $FFAD - Screen index of block for metatile update. ($YX format)
+.buffPtr: ds 2 ; $FFAF - Stack pointer for metatile update entries (low byte)
 
 hVramTransfer:
-.srcAddrLow:   ds 1 ; $FFB1: VRAM tiles update source address
-.srcAddrHigh:  ds 1 ; $FFB2:
-.destAddrLow:  ds 1 ; $FFB3: VRAM tiles update dest address, also source offset from $CE20 when [$D08C] is set
-.destAddrHigh: ds 1 ; $FFB4:
-.sizeLow:      ds 1 ; $FFB5: VRAM tiles update size
-.sizeHigh:     ds 1 ; $FFB6:
+.srcBank: ds 1 ; $D065 - VRAM tiles update source bank (see $FFB1..B6, $2BA3)
+.srcAddr: ds 2 ; $FFB1: VRAM tiles update source address
+.destAddr: ds 2 ; $FFB3: VRAM tiles update dest address, also source offset from $CE20 when [$D08C] is set
+.size: ds 2 ; $FFB5: VRAM tiles update size
 
 ;$FFB7..BB: Energy tank graphics, other stuff too though
 hBeam_pLow: ; $FFB7: Working projectile pointer (low byte)
@@ -135,6 +108,9 @@ hMapSource: ; Coordinates of the source column/row to render to VRAM
 .yScreen: ds 1 ;$FFCD  (in screens)
 .xPixel:  ds 1 ;$FFCE: Column to update (in pixels)
 .xScreen: ds 1 ;$FFCF  (in screens)
+
+hBankRegMirror: ds 1 ; $D04E - Bank
+
 
 ; $FFD0-$FFDF: Unused ??
 
@@ -199,8 +175,7 @@ hEnemy:
 ; $FFE9 is used as an explosion timer when exploding.
 .spawnFlag: ds 1 ; $FFEF: Enemy spawn flag
 .spawnNumber: ds 1 ; $FFF0: The enemy's number on the map (for respawning)
-.pAI_low: ds 1 ; $FFF1: Enemy AI pointer (low byte)
-.pAI_high: ds 1 ; $FFF2: Enemy AI pointer (high byte)
+.pAI: ds 2 ; $FFF1: Enemy AI pointer
 .yScreen: ds 1 ; $FFF3: Enemy Y position (in screens in camera-space)
 .xScreen: ds 1 ; $FFF4: Enemy X position (in screens in camera-space)
 .maxHealth: ds 1 ; $FFF5: Initial health value
@@ -212,8 +187,7 @@ hEnemy:
 ; - Note: Drops have a 50% chance of happening or being nothing
 ;}
 
-hEnemyWramAddrLow: ds 1 ; WRAM address of current enemy
-hEnemyWramAddrHigh: ds 1 ;  '' high byte
+hEnemyWramAddr: ds 2 ; WRAM address of current enemy
 
 hEnemy_frameCounter: ds 1 ; Generic frame counter used by enemies - Incremented every other frame
 ;}

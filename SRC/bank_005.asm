@@ -1119,30 +1119,30 @@ credits_scrollHandler: ;{ 05:593E
         ld a, BANK(creditsText)
         ld [vramTransfer_srcBank], a
         ld a, l
-        ldh [hVramTransfer.destAddrLow], a
+        ldh [hVramTransfer.destAddr], a
         ld a, h
-        ldh [hVramTransfer.destAddrHigh], a
+        ldh [hVramTransfer.destAddr+1], a
         ld a, $14
-        ldh [hVramTransfer.sizeLow], a
+        ldh [hVramTransfer.size], a
         xor a
-        ldh [hVramTransfer.sizeHigh], a
+        ldh [hVramTransfer.size+1], a
         ; check if newline
         pop hl
         ld a, [hl]
         cp $f1
         jr z, .isNewline
             ld a, l
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, h
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             ld de, $0014
             add hl, de
             jr .exit
         .isNewline:
             ld a, LOW(.newline)
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, HIGH(.newline)
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             inc hl
         .exit:
         ld a, l

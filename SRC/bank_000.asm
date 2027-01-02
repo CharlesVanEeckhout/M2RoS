@@ -60,7 +60,7 @@ LCDCInterruptHandler_farCall: ; 00:3D5C
         ld a, BANK(LCDCInterruptHandler)
         ld [rROM2B], a
         call LCDCInterruptHandler
-        ld a, [bankRegMirror]
+        ldh a, [hBankRegMirror]
         ld [rROM2B], a
     pop af
 reti
@@ -278,7 +278,7 @@ VBlankHandler: ;{ 00:0154
         jp nz, VBlank_vramDataTransfer
     ; Handle map updates during door transitions
     ; the queen door transitions need this to update the map successfully
-    ld a, [doorIndexLow]
+    ld a, [doorIndex]
     and a
         jp nz, VBlank_updateMapDuringTransition
     ; Branch for queen fight
@@ -298,7 +298,7 @@ VBlankHandler: ;{ 00:0154
     .endIf_B:
 ; End vblank
     call OAM_DMA ; Sprite DMA
-    ld a, [bankRegMirror]
+    ldh a, [hBankRegMirror]
     ld [rROM2B], a
     ld a, $01
     ldh [hVBlankDoneFlag], a
@@ -318,7 +318,7 @@ reti
     ld [rROM2B], a
     call VBlank_drawQueen
     
-    ld a, [bankRegMirror]
+    ldh a, [hBankRegMirror]
     ld [rROM2B], a
     ld a, $01
     ldh [hVBlankDoneFlag], a
@@ -603,9 +603,9 @@ gameMode_LoadB: ;{ 00:0464
     .renderLoop:
         ; Initialize update buffer pointer
         ld a, LOW(mapUpdateBuffer)
-        ldh [hMapUpdate.buffPtrLow], a
+        ldh [hMapUpdate.buffPtr], a
         ld a, HIGH(mapUpdateBuffer)
-        ldh [hMapUpdate.buffPtrHigh], a
+        ldh [hMapUpdate.buffPtr+1], a
 
         call prepMapUpdate.forceRow ; Force row update
         call VBlank_updateMap
@@ -728,7 +728,7 @@ gameMode_Main: ;{ 00:04DF
     ld [samusTopOamOffset], a
     ; Handle enemies if not in a door
     ; BUG: This only checks the low byte of the index
-    ld a, [doorIndexLow]
+    ld a, [doorIndex]
     and a
     jr nz, .endIf_C
         call handleEnemiesOrQueen ; Handle enemies
@@ -854,9 +854,9 @@ queen_renderRoom: ;{ 00:0673
     ; Iterate over every row of the screen
     .loop:
         ld a, LOW(mapUpdateBuffer)
-        ldh [hMapUpdate.buffPtrLow], a
+        ldh [hMapUpdate.buffPtr], a
         ld a, HIGH(mapUpdateBuffer)
-        ldh [hMapUpdate.buffPtrHigh], a
+        ldh [hMapUpdate.buffPtr+1], a
         call prepMapUpdate.row
         call VBlank_updateMap
         ldh a, [hMapSource.yPixel]
@@ -872,9 +872,9 @@ prepMapUpdate: ;{ 00:0698
     switchBankVar [currentLevelBank]
     ; Reset map update buffer pointer
     ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
+    ldh [hMapUpdate.buffPtr], a
     ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
+    ldh [hMapUpdate.buffPtr+1], a
     ; Choose direction based on frame counter
     ldh a, [hFrameCounter]
     and $03 ; Up
@@ -999,20 +999,20 @@ jp .column
     call mapUpdate_getSrcAndDest
 
     ld a, $10
-    ldh [hMapUpdate.size], a
     .loop_A:
+        push af
         call mapUpdate_writeToBuffer
         ; Iterate rightwards to next block
-        ldh a, [hMapUpdate.destAddrLow]
+        ldh a, [hMapUpdate.destAddr]
         add $02
-        ldh [hMapUpdate.destAddrLow], a
-        ldh a, [hMapUpdate.destAddrHigh]
+        ldh [hMapUpdate.destAddr], a
+        ldh a, [hMapUpdate.destAddr+1]
         adc $00
         and $9b
-        ldh [hMapUpdate.destAddrHigh], a
-        ldh a, [hMapUpdate.destAddrLow]
+        ldh [hMapUpdate.destAddr+1], a
+        ldh a, [hMapUpdate.destAddr]
         and $df
-        ldh [hMapUpdate.destAddrLow], a
+        ldh [hMapUpdate.destAddr], a
         ; Iterate rightwards to next source block
         ldh a, [hMapUpdate.srcBlock]
         add $01
@@ -1039,18 +1039,16 @@ jp .column
             add hl, de
             ld a, [hl+]
             ld c, a
-            ld a, [hl]
-            ld b, a
+            ld b, [hl]
         .endIf_A:
-    
-        ldh a, [hMapUpdate.size]
+
+        pop af
         dec a
-        ldh [hMapUpdate.size], a
     jr nz, .loop_A
     ; Terminate buffer list
-    ldh a, [hMapUpdate.buffPtrLow]
+    ldh a, [hMapUpdate.buffPtr]
     ld l, a
-    ldh a, [hMapUpdate.buffPtrHigh]
+    ldh a, [hMapUpdate.buffPtr+1]
     ld h, a
     ld a, $00
     ld [hl+], a
@@ -1064,17 +1062,17 @@ ret ;}
     call mapUpdate_getSrcAndDest
     
     ld a, $10
-    ldh [hMapUpdate.size], a
     .loop_B:
+        push af
         call mapUpdate_writeToBuffer
         ; Iterate downwards to next block
-        ldh a, [hMapUpdate.destAddrLow]
+        ldh a, [hMapUpdate.destAddr]
         add $40
-        ldh [hMapUpdate.destAddrLow], a
-        ldh a, [hMapUpdate.destAddrHigh]
+        ldh [hMapUpdate.destAddr], a
+        ldh a, [hMapUpdate.destAddr+1]
         adc $00
         and $9b ; Clamp destination address to the tilemap 0
-        ldh [hMapUpdate.destAddrHigh], a
+        ldh [hMapUpdate.destAddr+1], a
         ; Iterate downwards to next source block
         ldh a, [hMapUpdate.srcBlock]
         add $10
@@ -1093,18 +1091,16 @@ ret ;}
             add hl, de
             ld a, [hl+]
             ld c, a
-            ld a, [hl]
-            ld b, a
+            ld b, [hl]
         .endIf_B:
-    
-        ldh a, [hMapUpdate.size]
+
+        pop af
         dec a
-        ldh [hMapUpdate.size], a
     jr nz, .loop_B
     ; Terminate buffer list
-    ldh a, [hMapUpdate.buffPtrLow]
+    ldh a, [hMapUpdate.buffPtr]
     ld l, a
-    ldh a, [hMapUpdate.buffPtrHigh]
+    ldh a, [hMapUpdate.buffPtr+1]
     ld h, a
     ld a, $00
     ld [hl+], a
@@ -1168,9 +1164,9 @@ mapUpdate_getSrcAndDest: ;{ 00:0835
     ld d, $00
     add hl, de
     ld a, l
-    ldh [hMapUpdate.destAddrLow], a
+    ldh [hMapUpdate.destAddr], a
     ld a, h
-    ldh [hMapUpdate.destAddrHigh], a
+    ldh [hMapUpdate.destAddr+1], a
 ret
 ;}
 
@@ -1204,14 +1200,14 @@ mapUpdate_writeToBuffer: ;{ 00:0886
     ld a, [hl+]
     ld [tempMetatile.bottomRight], a
     ; Load WRAM buffer address to HL
-    ldh a, [hMapUpdate.buffPtrLow]
+    ldh a, [hMapUpdate.buffPtr]
     ld l, a
-    ldh a, [hMapUpdate.buffPtrHigh]
+    ldh a, [hMapUpdate.buffPtr+1]
     ld h, a
     ; Load VRAM address to WRAM buffer
-    ldh a, [hMapUpdate.destAddrLow]
+    ldh a, [hMapUpdate.destAddr]
     ld [hl+], a
-    ldh a, [hMapUpdate.destAddrHigh]
+    ldh a, [hMapUpdate.destAddr+1]
     ld [hl+], a
     ; Load tiles from temp to WRAM buffer
     ld a, [tempMetatile.topLeft]
@@ -1224,9 +1220,9 @@ mapUpdate_writeToBuffer: ;{ 00:0886
     ld [hl+], a
     ; Save the WRAM buffer address
     ld a, l
-    ldh [hMapUpdate.buffPtrLow], a
+    ldh [hMapUpdate.buffPtr], a
     ld a, h
-    ldh [hMapUpdate.buffPtrHigh], a
+    ldh [hMapUpdate.buffPtr+1], a
 ret
 ;}
 
@@ -1895,10 +1891,10 @@ loadDoorIndex: ;{ 00:0C37
     ld hl, map_doorIndexes ; $4300 - Door transition table
     add hl, de
     ld a, [hl+]
-    ld [doorIndexLow], a
+    ld [doorIndex], a
     ld a, [hl]
     res 3, a ; Remove sprite priority bit from door index in ROM
-    ld [doorIndexHigh], a
+    ld [doorIndex+1], a
     
     ; Set status (to indicate that enemy spawn flags need to be refreshed
     ld a, $02
@@ -1917,9 +1913,9 @@ loadDoorIndex: ;{ 00:0C37
         ret nz
     ; Force transition to queen
     ld a, $9d
-    ld [doorIndexLow], a
+    ld [doorIndex], a
     ld a, $01
-    ld [doorIndexHigh], a
+    ld [doorIndex+1], a
 ret;}
 
 ; Loads Samus' information from the WRAM save buffer to working locations in RAM
@@ -5381,7 +5377,7 @@ main_readInput: ;{ 00:2287
 ret ;}
 
 ; Given pixels coordinates in y:[tileY], x:[tileX]
-;  returns the tilemap address in [pTilemapDestLow] and [pTilemapDestHigh]
+;  returns the tilemap address in hl
 getTilemapAddress: ;{ 00:22BC
     ; HL = $9800 + (tileY-$10)/8*$20
     ld a, [tileY]
@@ -5405,11 +5401,7 @@ getTilemapAddress: ;{ 00:22BC
     rlca
     and $1f
     add l
-    ; Save HL to pTilemapDest
     ld l, a
-    ld [pTilemapDestLow], a
-    ld a, h
-    ld [pTilemapDestHigh], a
 ret ;}
 
 
@@ -5441,9 +5433,9 @@ convertCameraToScroll: ;{ 00:2366
 ; Screen Transition decoder
 executeDoorScript: ;{ 00:239C
     ; Check if a door script is queued up
-    ld a, [doorIndexLow]
+    ld a, [doorIndex]
     ld b, a
-    ld a, [doorIndexHigh]
+    ld a, [doorIndex+1]
     or b
         jp z, .endDoorScript
 
@@ -5457,9 +5449,9 @@ executeDoorScript: ;{ 00:239C
 ; From the door index, get the pointer and load the script
     switchBank doorPointerTable
     ; Get index to door script pointer
-    ld a, [doorIndexLow]
+    ld a, [doorIndex]
     ld e, a
-    ld a, [doorIndexHigh]
+    ld a, [doorIndex+1]
     ld d, a
     ld hl, doorPointerTable
     add hl, de
@@ -5598,22 +5590,22 @@ executeDoorScript: ;{ 00:239C
         ; Redraw the HUD tilemap
         ; Source
         ld a, LOW(hudBaseTilemap) ; bank 5
-        ldh [hVramTransfer.srcAddrLow], a
+        ldh [hVramTransfer.srcAddr], a
         ld a, HIGH(hudBaseTilemap)
-        ldh [hVramTransfer.srcAddrHigh], a
+        ldh [hVramTransfer.srcAddr+1], a
         ; Dest
         ld a, LOW(vramDest_statusBar)
-        ldh [hVramTransfer.destAddrLow], a
+        ldh [hVramTransfer.destAddr], a
         ld a, HIGH(vramDest_statusBar)
-        ldh [hVramTransfer.destAddrHigh], a
+        ldh [hVramTransfer.destAddr+1], a
         ; Length
         ld a, $14
-        ldh [hVramTransfer.sizeLow], a
+        ldh [hVramTransfer.size], a
         ld a, $00
-        ldh [hVramTransfer.sizeHigh], a
+        ldh [hVramTransfer.size+1], a
         ; Source bank
         ld a, BANK(hudBaseTilemap)
-        ld [vramTransfer_srcBank], a
+        ldh [hVramTransfer.srcBank], a
         ; Transfer graphics
         push hl
         call beginGraphicsTransfer
@@ -5660,22 +5652,22 @@ executeDoorScript: ;{ 00:239C
             ; Redraw the HUD tilemap
             ; Source address
             ld a, LOW(hudBaseTilemap)
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, HIGH(hudBaseTilemap)
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             ; Destination address
             ld a, LOW(vramDest_statusBar)
-            ldh [hVramTransfer.destAddrLow], a
+            ldh [hVramTransfer.destAddr], a
             ld a, HIGH(vramDest_statusBar)
-            ldh [hVramTransfer.destAddrHigh], a
+            ldh [hVramTransfer.destAddr+1], a
             ; Size
             ld a, $14
-            ldh [hVramTransfer.sizeLow], a
+            ldh [hVramTransfer.size], a
             ld a, $00
-            ldh [hVramTransfer.sizeHigh], a
+            ldh [hVramTransfer.size+1], a
             ; Source bank
             ld a, BANK(hudBaseTilemap) ; bank $05
-            ld [vramTransfer_srcBank], a
+            ldh [hVramTransfer.srcBank], a
             ; Transfer graphics
             call beginGraphicsTransfer
         pop hl
@@ -5734,9 +5726,9 @@ executeDoorScript: ;{ 00:239C
         .loadNewScript:
             ; Load door index
             ld a, [hl+]
-            ld [doorIndexLow], a
+            ld [doorIndex], a
             ld a, [hl]
-            ld [doorIndexHigh], a
+            ld [doorIndex+1], a
             ; Execute it
             jp executeDoorScript
     ;}
@@ -5836,8 +5828,8 @@ executeDoorScript: ;{ 00:239C
         ; Load item graphics
         ; Set source bank
         ld a, BANK(gfx_items)
-        ld [bankRegMirror], a
-        ld [vramTransfer_srcBank], a
+        ldh [hBankRegMirror], a
+        ldh [hVramTransfer.srcBank], a
         ld [rROM2B], a
         ; Load lower nybble of token (minus 1)
         ld a, [hl] ; Note: this is not [HL+]
@@ -5856,40 +5848,40 @@ executeDoorScript: ;{ 00:239C
             add hl, de
             ; Set source address for item sprite graphics
             ld a, l
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, h
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             
             ; Set destination address
             ld a, LOW(vramDest_item)
-            ldh [hVramTransfer.destAddrLow], a
+            ldh [hVramTransfer.destAddr], a
             ld a, HIGH(vramDest_item)
-            ldh [hVramTransfer.destAddrHigh], a
+            ldh [hVramTransfer.destAddr+1], a
             
             ; Set transfer size (4 tiles)
             ld a, $40
-            ldh [hVramTransfer.sizeLow], a
+            ldh [hVramTransfer.size], a
             ld a, $00
-            ldh [hVramTransfer.sizeHigh], a
+            ldh [hVramTransfer.size+1], a
             ; Transfer graphics
             call beginGraphicsTransfer
             
         ; Load item orb {
             ; Set source address
             ld a, LOW(gfx_itemOrb)
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, HIGH(gfx_itemOrb)
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             ; Set destination address
             ld a, $00
-            ldh [hVramTransfer.destAddrLow], a
+            ldh [hVramTransfer.destAddr], a
             ld a, $8b
-            ldh [hVramTransfer.destAddrHigh], a
+            ldh [hVramTransfer.destAddr+1], a
             ; Set transfer length (4 tiles)
             ld a, $40
-            ldh [hVramTransfer.sizeLow], a
+            ldh [hVramTransfer.size], a
             ld a, $00
-            ldh [hVramTransfer.sizeHigh], a
+            ldh [hVramTransfer.size+1], a
             ; Transfer graphics
             call beginGraphicsTransfer
         ;}
@@ -5897,24 +5889,24 @@ executeDoorScript: ;{ 00:239C
         ; Load item font text {
             ; Set source bank
             ld a, BANK(gfx_itemFont)
-            ld [bankRegMirror], a
-            ld [vramTransfer_srcBank], a
+            ldh [hBankRegMirror], a
+            ldh [hVramTransfer.srcBank], a
             ld [rROM2B], a
             ; Set source address
             ld a, LOW(gfx_itemFont) ;$34
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, HIGH(gfx_itemFont) ;$6c
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             ; Set destination address
             ld a, LOW(vramDest_itemFont)
-            ldh [hVramTransfer.destAddrLow], a
+            ldh [hVramTransfer.destAddr], a
             ld a, HIGH(vramDest_itemFont)
-            ldh [hVramTransfer.destAddrHigh], a
+            ldh [hVramTransfer.destAddr+1], a
             ; Set transfer length ($23 tiles)
             ld a, $30
-            ldh [hVramTransfer.sizeLow], a
+            ldh [hVramTransfer.size], a
             ld a, $02
-            ldh [hVramTransfer.sizeHigh], a
+            ldh [hVramTransfer.size+1], a
             ; Transfer graphics
             call beginGraphicsTransfer
         ;}
@@ -5923,8 +5915,8 @@ executeDoorScript: ;{ 00:239C
         ; Load item text {
         ; Set source bank
         ld a, BANK(itemTextPointerTable)
-        ld [bankRegMirror], a
-        ld [vramTransfer_srcBank], a
+        ldh [hBankRegMirror], a
+        ldh [hVramTransfer.srcBank], a
         ld [rROM2B], a
         ; Read lower nybble of token
         ld a, [hl+]
@@ -5943,19 +5935,19 @@ executeDoorScript: ;{ 00:239C
             ld l, a
             ; Set source address of text
             ld a, l
-            ldh [hVramTransfer.srcAddrLow], a
+            ldh [hVramTransfer.srcAddr], a
             ld a, h
-            ldh [hVramTransfer.srcAddrHigh], a
+            ldh [hVramTransfer.srcAddr+1], a
             ; Set destination address of text
             ld a, LOW(vramDest_itemText)
-            ldh [hVramTransfer.destAddrLow], a
+            ldh [hVramTransfer.destAddr], a
             ld a, HIGH(vramDest_itemText)
-            ldh [hVramTransfer.destAddrHigh], a
+            ldh [hVramTransfer.destAddr+1], a
             ; Set length of string (16 letters)
             ld a, $10
-            ldh [hVramTransfer.sizeLow], a
+            ldh [hVramTransfer.size], a
             ld a, $00
-            ldh [hVramTransfer.sizeHigh], a
+            ldh [hVramTransfer.size+1], a
             ; Transfer graphics
             call beginGraphicsTransfer
         pop hl ;}
@@ -5975,8 +5967,8 @@ executeDoorScript: ;{ 00:239C
     
     ; Clear variables
     xor a
-    ld [doorIndexLow], a
-    ld [doorIndexHigh], a
+    ld [doorIndex], a
+    ld [doorIndex+1], a
     ld [doorExitStatus], a
 ret ;}
 
@@ -5990,26 +5982,26 @@ door_loadGraphics: ;{ 00:26EB
     jr z, .else
         ; Load enemy graphics source bank
         ld a, [hl+]
-        ld [bankRegMirror], a
-        ld [vramTransfer_srcBank], a
+        ldh [hBankRegMirror], a
+        ldh [hVramTransfer.srcBank], a
         ld [rROM2B], a
         ; Load source address (and save result to save buffer as enemy graphics)
         ld a, [hl+]
-        ldh [hVramTransfer.srcAddrLow], a
+        ldh [hVramTransfer.srcAddr], a
         ld [saveBuf_enGfxSrcLow], a
         ld a, [hl+]
-        ldh [hVramTransfer.srcAddrHigh], a
+        ldh [hVramTransfer.srcAddr+1], a
         ld [saveBuf_enGfxSrcHigh], a
         ; Set destination address (constant)
         ld a, LOW(vramDest_enemies)
-        ldh [hVramTransfer.destAddrLow], a
+        ldh [hVramTransfer.destAddr], a
         ld a, HIGH(vramDest_enemies)
-        ldh [hVramTransfer.destAddrHigh], a
+        ldh [hVramTransfer.destAddr+1], a
         ; Set transfer size (constant)
         ld a, $00
-        ldh [hVramTransfer.sizeLow], a
+        ldh [hVramTransfer.size], a
         ld a, $04
-        ldh [hVramTransfer.sizeHigh], a
+        ldh [hVramTransfer.size+1], a
         push hl
         call beginGraphicsTransfer
         pop hl
@@ -6017,27 +6009,27 @@ door_loadGraphics: ;{ 00:26EB
     .else:
         ; Load source bank (and save result to save buffer as background graphics)
         ld a, [hl+]
-        ld [bankRegMirror], a
-        ld [vramTransfer_srcBank], a
+        ldh [hBankRegMirror], a
+        ldh [hVramTransfer.srcBank], a
         ld [saveBuf_bgGfxSrcBank], a
         ld [rROM2B], a
         ; Load source address (and save result to save buffer as background graphics)
         ld a, [hl+]
-        ldh [hVramTransfer.srcAddrLow], a
+        ldh [hVramTransfer.srcAddr], a
         ld [saveBuf_bgGfxSrcLow], a
         ld a, [hl+]
-        ldh [hVramTransfer.srcAddrHigh], a
+        ldh [hVramTransfer.srcAddr+1], a
         ld [saveBuf_bgGfxSrcHigh], a
         ; Set destination address (constant)
         ld a, LOW(vramDest_bgTiles)
-        ldh [hVramTransfer.destAddrLow], a
+        ldh [hVramTransfer.destAddr], a
         ld a, HIGH(vramDest_bgTiles)
-        ldh [hVramTransfer.destAddrHigh], a
+        ldh [hVramTransfer.destAddr+1], a
         ; Set transfer size (contant)
         ld a, $00
-        ldh [hVramTransfer.sizeLow], a
+        ldh [hVramTransfer.size], a
         ld a, $08
-        ldh [hVramTransfer.sizeHigh], a
+        ldh [hVramTransfer.size+1], a
         push hl
         call beginGraphicsTransfer
         pop hl
@@ -6058,30 +6050,30 @@ door_copyData: ;{ 00:2747
 loadGraphics: ;{ 00:2753
     ; Load source bank
     ld a, [hl+]
-    ld [bankRegMirror], a
-    ld [vramTransfer_srcBank], a
+    ldh [hBankRegMirror], a
+    ldh [hVramTransfer.srcBank], a
     ld [rROM2B], a
     ; Load source address
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrLow], a
+    ldh [hVramTransfer.srcAddr], a
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrHigh], a
+    ldh [hVramTransfer.srcAddr+1], a
 jr .common
 
 ; Case from door_copyData
 .background: ;{ 00:2771
     ; Load source bank
     ld a, [hl+]
-    ld [bankRegMirror], a
-    ld [vramTransfer_srcBank], a
+    ldh [hBankRegMirror], a
+    ldh [hVramTransfer.srcBank], a
     ld [saveBuf_bgGfxSrcBank], a ; Save bank as BG graphics source
     ld [rROM2B], a
     ; Load source address (and save it as the BG graphics source)
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrLow], a
+    ldh [hVramTransfer.srcAddr], a
     ld [saveBuf_bgGfxSrcLow], a
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrHigh], a
+    ldh [hVramTransfer.srcAddr+1], a
     ld [saveBuf_bgGfxSrcHigh], a
 jr .common ;}
 
@@ -6089,27 +6081,27 @@ jr .common ;}
 .enemy: ;{ 00:2798
     ; Load source bank
     ld a, [hl+]
-    ld [bankRegMirror], a
-    ld [vramTransfer_srcBank], a
+    ldh [hBankRegMirror], a
+    ldh [hVramTransfer.srcBank], a
     ld [rROM2B], a
     ; Load source address (and save address as enemy graphics source)
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrLow], a
+    ldh [hVramTransfer.srcAddr], a
     ld [saveBuf_enGfxSrcLow], a
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrHigh], a
+    ldh [hVramTransfer.srcAddr+1], a
     ld [saveBuf_enGfxSrcHigh], a
 .common:
     ; Load destination address
     ld a, [hl+]
-    ldh [hVramTransfer.destAddrLow], a
+    ldh [hVramTransfer.destAddr], a
     ld a, [hl+]
-    ldh [hVramTransfer.destAddrHigh], a
+    ldh [hVramTransfer.destAddr+1], a
     ; Load block size
     ld a, [hl+]
-    ldh [hVramTransfer.sizeLow], a
+    ldh [hVramTransfer.size], a
     ld a, [hl+]
-    ldh [hVramTransfer.sizeHigh], a
+    ldh [hVramTransfer.size+1], a
 ;} Fallthrough to next function
 ;}
 
@@ -6139,21 +6131,21 @@ ret ;}
 animateGettingVaria: ;{ 00:27E3
     ; Load VRAM update list (presumably for Varia)
     ld a, [hl+]
-    ld [bankRegMirror], a
-    ld [vramTransfer_srcBank], a
+    ldh [hBankRegMirror], a
+    ldh [hVramTransfer.srcBank], a
     ld [rROM2B], a
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrLow], a
+    ldh [hVramTransfer.srcAddr], a
     ld a, [hl+]
-    ldh [hVramTransfer.srcAddrHigh], a
+    ldh [hVramTransfer.srcAddr+1], a
     ld a, [hl+]
-    ldh [hVramTransfer.destAddrLow], a
+    ldh [hVramTransfer.destAddr], a
     ld a, [hl+]
-    ldh [hVramTransfer.destAddrHigh], a
+    ldh [hVramTransfer.destAddr+1], a
     ld a, [hl+]
-    ldh [hVramTransfer.sizeLow], a
+    ldh [hVramTransfer.size], a
     ld a, [hl+]
-    ldh [hVramTransfer.sizeHigh], a
+    ldh [hVramTransfer.size+1], a
     ; Enable VRAM transfer
     ld a, $ff
     ld [vramTransferFlag], a
@@ -6170,7 +6162,7 @@ animateGettingVaria: ;{ 00:27E3
         ; Wait for next frame
         call waitOneFrame
         ; Loop until 5 rows have been transfered
-        ldh a, [hVramTransfer.destAddrHigh]
+        ldh a, [hVramTransfer.destAddr+1]
         cp $85
     jr c, .loop
     ; Clear animation flag
@@ -6252,7 +6244,7 @@ door_queen: ;{ 00:2887
     and $0f
     ld [currentLevelBank], a
     ld [saveBuf_currentLevelBank], a
-    ld [bankRegMirror], a
+    ldh [hBankRegMirror], a
     ld [rROM2B], a
     ; Load camera y position (pixel/screen)
     ld a, [hl+]
@@ -6456,9 +6448,9 @@ ret ;}
     switchBankVar [currentLevelBank]
     ; Init mapUpdateBuffer
     ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
+    ldh [hMapUpdate.buffPtr], a
     ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
+    ldh [hMapUpdate.buffPtr+1], a
     ; Get the x coordinate of the next column to be rendered
     ldh a, [hCameraXPixel]
     add c
@@ -6475,9 +6467,9 @@ ret ;}
     switchBankVar [currentLevelBank]
     ; Init mapUpdateBuffer
     ld a, LOW(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrLow], a
+    ldh [hMapUpdate.buffPtr], a
     ld a, HIGH(mapUpdateBuffer)
-    ldh [hMapUpdate.buffPtrHigh], a
+    ldh [hMapUpdate.buffPtr+1], a
     ; Get the y coordinate of the next row to be rendered
     ldh a, [hCameraYPixel]
     add c
@@ -6490,7 +6482,7 @@ ret ;}
     jp prepMapUpdate.row
 ;}
 
-; Called if doorIndexLow is non-zero
+; Called if doorIndex is non-zero
 VBlank_updateMapDuringTransition: ;{ 00:2B8F
     ; Exit if no map update pending
     ld a, [mapUpdateFlag]
@@ -6505,19 +6497,19 @@ VBlank_vramDataTransfer: ;{ 00:2BA3
         jp nz, VBlank_variaAnimation
 
     ; Load transfer parameters
-    ld a, [vramTransfer_srcBank]
+    ldh a, [hVramTransfer.srcBank]
     ld [rROM2B], a
-    ldh a, [hVramTransfer.sizeLow]
+    ldh a, [hVramTransfer.size]
     ld c, a
-    ldh a, [hVramTransfer.sizeHigh]
+    ldh a, [hVramTransfer.size+1]
     ld b, a
-    ldh a, [hVramTransfer.srcAddrLow]
+    ldh a, [hVramTransfer.srcAddr]
     ld l, a
-    ldh a, [hVramTransfer.srcAddrHigh]
+    ldh a, [hVramTransfer.srcAddr+1]
     ld h, a
-    ldh a, [hVramTransfer.destAddrLow]
+    ldh a, [hVramTransfer.destAddr]
     ld e, a
-    ldh a, [hVramTransfer.destAddrHigh]
+    ldh a, [hVramTransfer.destAddr+1]
     ld d, a
 
     .transferLoop:
@@ -6531,17 +6523,17 @@ VBlank_vramDataTransfer: ;{ 00:2BA3
 
     ; Save transfer parameters
     ld a, c
-    ldh [hVramTransfer.sizeLow], a
+    ldh [hVramTransfer.size], a
     ld a, b
-    ldh [hVramTransfer.sizeHigh], a
+    ldh [hVramTransfer.size+1], a
     ld a, l
-    ldh [hVramTransfer.srcAddrLow], a
+    ldh [hVramTransfer.srcAddr], a
     ld a, h
-    ldh [hVramTransfer.srcAddrHigh], a
+    ldh [hVramTransfer.srcAddr+1], a
     ld a, e
-    ldh [hVramTransfer.destAddrLow], a
+    ldh [hVramTransfer.destAddr], a
     ld a, d
-    ldh [hVramTransfer.destAddrHigh], a
+    ldh [hVramTransfer.destAddr+1], a
     ; Clear update flag if done
     ld a, b
     or c
@@ -6554,7 +6546,7 @@ VBlank_vramDataTransfer: ;{ 00:2BA3
     ; Interesting that OAM_DMA is not called
     ld a, $01
     ldh [hVBlankDoneFlag], a
-    ld a, [bankRegMirror]
+    ldh a, [hBankRegMirror]
     ld [rROM2B], a
     pop hl
     pop de
@@ -6569,11 +6561,11 @@ VBlank_variaAnimation: ;{ 00:2BF4
     rrca
     jr c, .endIf_A
         ; Set HL to the source byte of the data transfer
-        ld a, [vramTransfer_srcBank]
+        ldh a, [hVramTransfer.srcBank]
         ld [rROM2B], a
-        ldh a, [hVramTransfer.destAddrLow]
+        ldh a, [hVramTransfer.destAddr]
         ld l, a
-        ldh a, [hVramTransfer.destAddrHigh]
+        ldh a, [hVramTransfer.destAddr+1]
         ld h, a
         .loop:
             ; Load GFX from ROM to VRAM
@@ -6602,9 +6594,9 @@ VBlank_variaAnimation: ;{ 00:2BF4
         .endIf_B:
         ; Save VRAM transfer parameters
         ld a, l
-        ldh [hVramTransfer.destAddrLow], a
+        ldh [hVramTransfer.destAddr], a
         ld a, h
-        ldh [hVramTransfer.destAddrHigh], a
+        ldh [hVramTransfer.destAddr+1], a
         ; Clear variable if we've transfered all 5 rows
         cp $85
         jr nz, .endIf_C
@@ -6614,7 +6606,7 @@ VBlank_variaAnimation: ;{ 00:2BF4
     .endIf_A:
     ; Exit VBlank
     call OAM_DMA
-    ld a, [bankRegMirror]
+    ldh a, [hBankRegMirror]
     ld [rROM2B], a
     ld a, $01
     ldh [hVBlankDoneFlag], a
@@ -8283,7 +8275,7 @@ VBlank_deathSequence: ;{ 00:2FE1
         call z, VBlank_drawQueen
 
     ; Return from interrupt
-    ld a, [bankRegMirror]
+    ldh a, [hBankRegMirror]
     ld [rROM2B], a
     ld a, $01
     ldh [hVBlankDoneFlag], a
@@ -8960,8 +8952,8 @@ ret ;}
 loadGame_copyItemToVram: ;{ 00:3C3F
     ; Read source bank of transfer
     ld a, [hl+]
-    ld [bankRegMirror], a
-    ld [vramTransfer_srcBank], a
+    ldh [hBankRegMirror], a
+    ldh [hVramTransfer.srcBank], a
     ld [rROM2B], a
     ; Read source address of transfer to temp
     ld a, [hl+]

@@ -33,11 +33,6 @@ tileX: ds 1 ; $C204 - Tile X (see $22BC)
 scrollY: ds 1 ; $C205 - Scroll Y
 scrollX: ds 1 ; $C206 - Scroll X
 
-; Return value of getTilemapAddress, which takes tileY and tileX as arguments
-;  Provides the VRAM address of the tile in question
-pTilemapDestLow:  ds 1 ; $C215 - Low Byte
-pTilemapDestHigh: ds 1 ; $C216 - High Byte
-
 ; $C228..$C2FF - Unused. Appears safe to use.
 
 ;}
@@ -89,14 +84,12 @@ queen_bodyHeight: ds 1 ; $C3A2 - Queen body height? (used for timing the bottom 
 
 queen_walkWaitTimer: ds 1 ; $C3A3 - If non-zero, decrements and pauses the Queen's walking animation (never written to?)
 queen_walkCounter: ds 1 ; $C3A4 - Index into the queen's walk speed table
-queen_pNeckPatternLow:  ds 1 ; $C3A6 - Pointer to the current working byte of the current neck pattern
-queen_pNeckPatternHigh: ds 1 ; $C3A7 - "" (high byte)
+queen_pNeckPattern:  ds 2 ; $C3A6 - Pointer to the current working byte of the current neck pattern
 
 queen_headX: ds 1 ;$C3A8 - X position of Metroid Queen's head on screen
 queen_headY: ds 1 ;$C3A9 - Y position of Metroid Queen's head on screen
 
-queen_pInterruptListLow:  ds 1 ; $C3AA - Pointer to LCD interrupt data
-queen_pInterruptListHigh: ds 1 ; $C3AB -  "" (high byte)
+queen_pInterruptList:  ds 1 ; $C3AA - Pointer to LCD interrupt data
 
 queen_headBottomY: ds 1 ; $C3AC: Y position of the bottom of the visible portion of the queen's head
 ; Set to min(8Fh, [Y position of Metroid Queen's head on screen] + 26h])
@@ -115,8 +108,7 @@ queen_interruptList: ds 9 ;$C3AD..B5: LCD interrupt data: Initial slot for a y p
 queen_neckXMovementSum: ds 1 ; $C3B6 - Neck related counter (X displacement counter?)
 queen_neckYMovementSum: ds 1 ; $C3B7 - Neck related counter (Y displacement counter?)
 
-queen_pOamScratchpadLow: ds 1 ; $C3B8 - Pointer used in constructing the sprite at C608
-queen_pOamScratchpadHigh: ds 1 ; $C3B9
+queen_pOamScratchpad: ds 2 ; $C3B8 - Pointer used in constructing the sprite at C608
 queen_neckDrawingState: ds 1 ; $C3BA - Neck drawing state: $00 - nothing, $01 - Extending, $02 - Retracting
 
 queen_cameraDeltaX: ds 1 ; $C3BB - Change in camera X position from the last frame
@@ -157,8 +149,7 @@ queen_state: ds 1 ; $C3C3 - Metroid Queen's state
     def queenState_startA             equ $17 ; Start Fight A (wait to scream)
     def queenState_startB             equ $18 ; Start Fight B (wait to move)
 ; }
-queen_pNextStateLow:  ds 1 ; $C3C4 - Pointer to the next state number (low byte)
-queen_pNextStateHigh: ds 1 ; $C3C5 -  "" (high byte)
+queen_pNextState:  ds 2 ; $C3C4 - Pointer to the next state number (low byte)
 
 queen_cameraX: ds 1 ; $C3C6 - Current camera position in room
 queen_cameraY: ds 1 ; $C3C7 -  ""
@@ -170,8 +161,7 @@ queen_headFrameNext: ds 1 ; $C3CA - Metroid Queen's head animation frame to draw
 queen_headFrame: ds 1 ; $C3CB - Currently display head frame of Queen
 
 queen_neckPattern: ds 1 ; $C3CC - Index for the queen's neck swoop pattern
-queen_pNeckPatternBaseLow:  ds 1 ; $C3CD - Pointer to the start of the currently active neck pattern
-queen_pNeckPatternBaseHigh: ds 1 ; $C3CE -  "" (high byte)
+queen_pNeckPatternBase:  ds 2 ; $C3CD - Pointer to the start of the currently active neck pattern
 
 queen_delayTimer: ds 1 ; $C3CF - Generic delay timer between states/actions
 queen_stunTimer: ds 1 ; $C3D0 - Stun timer when hit with mouth open
@@ -182,24 +172,38 @@ queen_health: ds 1 ; $C3D3 - Metroid Queen health
 queen_deathArrayIndex: ds 1 ; $C3D4 - Queen death related (disintegration index?)
 queen_deathAnimCounter: ds 1 ; $C3D5 - Counts down each time a batch of disintegration is completed
 queen_deathArray: ds 8 ; $C3D6..$C3DD - Queen table of disintegration bitmasks for death animation
-queen_pDeathChrLow:  ds 1 ; $C3DE - VRAM pointer for Queen's disintegration animation
-queen_pDeathChrHigh: ds 1 ; $C3DF -  "" high byte
+queen_pDeathChr:  ds 2 ; $C3DE - VRAM pointer for Queen's disintegration animation
 queen_deathBitmask: ds 1 ; $C3E0 - Queen disintegration bitmask - Bitmask is applied if non-zero
 queen_projectilesActiveFlag: ds 1 ; $C3E3 - Non-zero when projectiles are active
 queen_projectileTempDirection: ds 1 ; $C3E4 - Temp storage for directional flags of projectile
 queen_projectileChaseTimer: ds 1 ; $C3E5 - Decrementing timer used for keeping track of how often the projectiles change directions
 queen_samusTargetPoints: ds 6 ; $C3E6-$C3EB - Array of 3 YX pairs that the Queen's projectiles chase
 
-queen_pDeleteBodyLow:  ds 1 ; $C3EC - Pointer for deleting queen's body after dying
-queen_pDeleteBodyHigh: ds 1 ; $C3ED -  "" high byte
+queen_pDeleteBody:  ds 2 ; $C3EC - Pointer for deleting queen's body after dying
 queen_projectileChaseCounter: ds 1 ; $C3EE - Decrementing counter that keeps track of how many times the Queen's projectiles have to change their bearings
 queen_lowHealthFlag: ds 1 ; $C3EF - Set to 1 when the Queen's health] < 50
 queen_flashTimer: ds 1 ; $C3F0 - Timer for flashing effect when queen is hit
 queen_midHealthFlag: ds 1 ; $C3F1 - Set to 1 when the Queen's health] < 100
 
 queen_headDest: ds 1 ; $C3F2 - Metroid Queen's head lower half tilemap VRAM address low byte
-queen_headSrcHigh: ds 1 ; $C3F3 - Metroid Queen's head lower half tilemap source address (bank 3)
-queen_headSrcLow:  ds 1 ; $C3F4 - (rare instance of a big-endian variable!!)
+queen_headSrc:  ds 2 ; $C3F3 - Metroid Queen's head lower half tilemap source address (bank 3)
+;}
+
+queen_eatingState: ds 1 ; $D090 - Metroid Queen eating pose
+;{
+;    Sets Samus pose = escaping Metroid Queen when 7, checked for 5/20h and set to 6 in in Metroid Queen's mouth
+;    0: Otherwise                        - Set by Queen
+;    1: Samus entering mouth             - Set by Samus collision
+;    2: Mouth closing                    - Set by Samus pose handler
+;    3: Mouth closed                     - Set by Queen
+;    4: Bombed whilst mouth closed       - Set by bomb collision
+;    5: Samus escaping bombed mouth      - Set by Queen
+;    6: Swallowing Samus                 - Set by Samus pose handler
+;    7: Bombed whilst swallowing Samus   - Set by bomb collision
+;    8: Samus escaping bombed stomach    - Set by Queen
+;    10h: Paralysed (can enter mouth)    - Set by beam collision
+;    20h: Dying (from bombing the mouth) - Set by Queen
+;    22h: Dying                          - Set by Queen
 ;}
 
 ; $C3F5..$C3FF - Unused
@@ -214,6 +218,8 @@ loadEnemies_oscillator: ds 1 ; $C401 - Oscillates between 0 and 1 every frame. $
 en_bgCollisionResult: ds 1 ; $C402 - Enemy tilemap collision routine return value (initialized to $11, $22, $44, or $88)
 
 enemySolidityIndex: ds 1 ;$C407: Copy of enemySolidityIndex_canon (actually used by enemy code)
+
+enemySolidityIndex_canon: ds 1 ; $D069 - Canonicaly copy of the enemy solid block threshold (not used by enemy code, however)
 
 ; This copy of the scrolling history appears to be used in the function that adjusts enemy positions due to scrolling
 scrollHistory_A:
@@ -296,11 +302,9 @@ enemy_testPointYPos: ds 1 ; $C44D - Test point for enemy collision (in camera-sp
 enemy_testPointXPos: ds 1 ; $C44E - Test point for enemy collision (in camera-space)
 
 omega_tempSpriteType: ds 1 ; $C44F - Used to preserve sprite type when stunned
-enemy_pWramLow:  ds 1 ; $C450 - Enemy WRAM address in bank 3
-enemy_pWramHigh: ds 1 ; $C451 -  "" high byte
+enemy_pWram:  ds 2 ; $C450 - Enemy WRAM address in bank 3
 
-enemy_pFirstEnemyLow:  ds 1 ; $C452 - Pointer of the first enemy to process for the next frame
-enemy_pFirstEnemyHigh: ds 1 ; $C453 - Used for making enemies lag instead of Samus
+enemy_pFirstEnemy:  ds 2 ; $C452 - Pointer of the first enemy to process for the next frame. Used for making enemies lag instead of Samus
 
 doorExitStatus: ds 1 ; $C458 - doorExitStatus - $2 is normal, $1 is if WARP or ENTER_QUEEN is used. Value is written to $C44B and then cleared. Different non-zero values have no purpose
 previousLevelBank: ds 1 ; $C459 - Previous level bank --- used during door transitions to make sure that the enemySaveFlags are saved to the correct location
@@ -709,6 +713,10 @@ sfxTimer_noise: ds 1 ; $CED8 - Noise channel sound effect timer
 ;    }
 songRequest: ds 1 ; $CEDC - Song request
 songPlaying: ds 1 ; $CEDD - Song playing
+currentRoomSong: ds 1 ; $D092 - Song for room. Used when restoring song when loading a save and after some other events
+songRequest_afterEarthquake: ds 1 ; $D0A5 - Song to play after earthquake
+sound_playQueenRoar: ds 1 ; $D0A6 - Enable Queen's distant roar as a sound effect
+
 
 songInterruptionRequest: ds 1 ; $CEDE - Song interruption request
 songInterruptionPlaying: ds 1 ; $CEDF - Song interruption playing
@@ -732,32 +740,64 @@ resumeScrewAttackSoundEffectFlag: ds 1 ; $CEE8 - Resume screw attack sound effec
 ;;;; $D000..DFFF: WRAM bank 1 ;;; {
 section "WRAM bank 0 - D000", wramx[$d000] ;{
 
+
+bg_palette:  ds 1 ; $D07E - BG palette
+ob_palette0: ds 1 ; $D07F - Object 0 palette
+ob_palette1: ds 1 ; $D080 - Object 1 palette
+
+vramTransferFlag: ds 1 ; $D047 - VRAM tiles update flag (see $FFB1..B6, $2BA3, $27BA)
+
+currentLevelBank: ds 1 ; $D058 - Bank for current room
+
+
+
 tempMetatile:
 .topLeft:     ds 1 ; $D008: Metatile top-left
 .topRight:    ds 1 ; $D009: Metatile top-right
 .bottomLeft:  ds 1 ; $D00A: Metatile bottom-left
 .bottomRight: ds 1 ; $D00B: Metatile bottom-right
 
-samusPrevYPixel: ds 1 ; $D00C - Samus' previous Y position. Used for scrolling, low byte only
-samusBeamCooldown: ds 1 ; $D00D - Auto-fire cooldown counter
 
-doorScrollDirection: ds 1 ; $D00E - Door transition direction
+countdownTimerLow:  ds 1 ; $D066 - Generic countdown timer used for
+countdownTimerHigh: ds 1 ; $D067 -  various events
 ;{
-;    1: Right
-;    2: Left
-;    4: Up
-;    8: Down
+;    Decremented during v-blank interrupt handler.
+;    Set to 140h on loading Samus. Whilst set, Samus can't move when facing screen and low health beep doesn't play.
+;    Set to 2Fh on door fade, cleared on Dh, used as index for palette fade.
+;    Set to FFh on game over, reboots on 0.
+;    Set to 160h by ability-get, 60h for missile-get, 0 for refill. Whilst set, varia suit and other pickups stall.
+;    Set to FFFFh on load title screen. Checked as timer for title screen flashing
+;    Used in many other places in bank 5
 ;}
-
-samusAirDirection: ds 1 ; $D00F - Direction Samus is moving in air, used for spin-jumping, damage boosting, and bomb knockback
+itemCollected: ds 1 ; $D06C - Item pickup being collected at the moment. Set to ([enemy sprite ID] - 81h) / 2 + 1 by $2:4DD3
 ;{
-;    FFh: Up-left
-;    0: Up
-;    1: Up-right
+;    1: Plasma
+;    2: Ice
+;    3: Wave
+;    4: Spazer
+;    5: Bomb
+;    6: Screw attack
+;    7: Varia
+;    8: Hi-jump
+;    9: Space jump
+;    Ah: Spider ball
+;    Bh: Spring ball
+;    Ch: Energy expansion
+;    Dh: Missile expansion
+;    Eh: Energy refill
+;    Fh: Missile refill
 ;}
-samus_jumpStartCounter: ds 1 ; $D010 - Counter for the beginning of Samus's jump state (used in the jumpStart pose)
-weaponDirection: ds 1 ; $D012 - Direction of the projectile currently being processed
+itemCollectionFlag: ds 1 ; $D06D - Item collection flag. Stops the status bar from updating. Three values:
+;{
+;    $00 = No item is being collected
+;    $FF = Set by Item AI to indicate an item is being collected
+;    $03 = Set by handleItemPickup (00:372F) to tell the item AI that it's time to delete the item
+;}
+itemCollected_copy: ds 1 ; $D093 - Copy of $D06C, used by handleItemPickup (00:372F)
 
+itemOrb_collisionType:  ds 1 ; $D06F - Used (?) to override collision results during item collection
+itemOrb_pEnemyWramLow:  ds 1 ; $D070
+itemOrb_pEnemyWramHigh: ds 1 ; $D071
 samusPose: ds 1 ; $D020 - Samus' pose
 ;{
 ;    00: Standing
@@ -791,24 +831,36 @@ samusPose: ds 1 ; $D020 - Samus' pose
 ; Used by the running animation.
 ;  Bits 4 and 5 select the animation frame. Clamped to be below $30. Typically incremented by 3 when running.
 ; Also used as a cooldown timer for certain actions (holding down to morph, up to stand, etc.)
-samus_animationTimer: ds 1 ; $D022
 
-camera_scrollDirection: ds 1 ; $D023 - Direction of screen movement
+samusItems: ds 1 ; $D045 - Samus' equipment
+samusBeamCooldown: ds 1 ; $D00D - Auto-fire cooldown counter
+weaponDirection: ds 1 ; $D012 - Direction of the projectile currently being processed
+projectileIndex: ds 1 ; $D032 - Index of working projectile
+samusBeam: ds 1 ; $D055 - Current beam that Samus owns. See also $D04D/$D816
 ;{
-;    10: Right
-;    20: Left
-;    40: Up
-;    80: Down
+;    0: Normal
+;    1: Ice
+;    2: Wave
+;    3: Spazer
+;    4: Plasma
 ;}
+samusActiveWeapon: ds 1 ; $D04D - Weapon equipped.  See also $D055
+;{
+;    0: Normal
+;    1: Ice
+;    2: Wave
+;    3: Spazer
+;    4: Plasma
+;    8: Missile
+;}
+weaponType: ds 1 ; $D08D - Type of projectile currently being processed
 
+samus_jumpStartCounter: ds 1 ; $D010 - Counter for the beginning of Samus's jump state (used in the jumpStart pose)
+samus_jumpArcCounter: ds 1 ; $D026 - Index into jump velocity arrays. Values below $40 use a linear velocity case instead. Subtract by $40 before indexing an array with this.
 samus_fallArcCounter: ds 1 ; $D024 - Index into falling velocity arrays. Max value is $16
 
-samus_jumpArcCounter: ds 1 ; $D026 - Index into jump velocity arrays. Values below $40 use a linear velocity case instead. Subtract by $40 before indexing an array with this.
-
-prevSamusXPixel:  ds 1 ; $D027 ; $D027: Samus' previous X position
-prevSamusXScreen: ds 1 ; $D028
-prevSamusYPixel:  ds 1 ; $D029 ; $D029: Samus' previous Y position
-prevSamusYScreen: ds 1 ; $D02A
+samus_animationTimer: ds 1 ; $D022
+samus_spinAnimationTimer: ds 1 ; $D072 - Animation timer for spinning. Incremented by general pose handler and door transitions.
 
 samusFacingDirection: ds 1 ; $D02B - Direction Samus is facing. Saved to SRAM, mirror of $D81E?
 ;{
@@ -817,13 +869,21 @@ samusFacingDirection: ds 1 ; $D02B - Direction Samus is facing. Saved to SRAM, m
 ;}
 samus_turnAnimTimer: ds 1 ; $D02C - Timer for turnaround animation (facing the screen). Used and decremented when MSB of samusPose is set.
 
-; $D02D..30: Vertical offsets to test for Samus's horizontal collision
-collision_samusYOffset_A: ds 1 ; $D02D
-collision_samusYOffset_B: ds 1 ; $D02E
-collision_samusYOffset_C: ds 1 ; $D02F
-collision_samusYOffset_D: ds 1 ; $D030
+samusAirDirection: ds 1 ; $D00F - Direction Samus is moving in air, used for spin-jumping, damage boosting, and bomb knockback
+;{
+;    FFh: Up-left
+;    0: Up
+;    1: Up-right
+;}
+prevSamusXPixel:  ds 1 ; $D027 ; $D027: Samus' previous X position
+prevSamusXScreen: ds 1 ; $D028
+prevSamusYPixel:  ds 1 ; $D029 ; $D029: Samus' previous Y position
+prevSamusYScreen: ds 1 ; $D02A
+samusPrevYPixel: ds 1 ; $D00C - Samus' previous Y position. Used for scrolling, low byte only
 
-projectileIndex: ds 1 ; $D032 - Index of working projectile
+
+samus_onscreenYPos: ds 1 ; $D03B - Samus' Y position on screen
+samus_onscreenXPos: ds 1 ; $D03C - Samus' X position on screen
 
 samus_speedDown: ds 1 ; $D033 ; Set by samus_moveVertical. Cleared by morph
 samus_speedDownTemp: ds 1 ; $D034 ; Temp variable used by samus_moveVertical
@@ -833,8 +893,25 @@ camera_speedLeft:  ds 1 ; $D036 - Screen left velocity
 camera_speedUp:    ds 1 ; $D037 - Screen up velocity
 camera_speedDown:  ds 1 ; $D038 - Screen down velocity
 
-samus_onscreenYPos: ds 1 ; $D03B - Samus' Y position on screen
-samus_onscreenXPos: ds 1 ; $D03C - Samus' X position on screen
+camera_scrollDirection: ds 1 ; $D023 - Direction of screen movement
+;{
+;    10: Right
+;    20: Left
+;    40: Up
+;    80: Down
+;}
+doorScrollDirection: ds 1 ; $D00E - Door transition direction
+;{
+;    1: Right
+;    2: Left
+;    4: Up
+;    8: Down
+;}
+doorIndex: ds 2 ; $D08E - Index of screen transition command set. Set to [$4300 + ([screen Y position high] * 10h + [screen X position high]) * 2] & ~800h by set up door transition
+justStartedTransition: ds 1 ; $D09E - $00 = Normal, $FF = Just entered a screen transition
+queen_roomFlag: ds 1 ; $D08B - 11h: In Metroid Queen's room (set by screen transition command 8), other values less than 10h: not in Queen's room
+
+
 spiderContactState: ds 1 ; $D03D - Spider ball orientation
 ;{
 ; The game checks the following points on the spider ball
@@ -867,7 +944,6 @@ spiderContactState: ds 1 ; $D03D - Spider ball orientation
 ;    E: Inside corner:  Of right-facing wall and floor
 ;    F: Unused:         Embedded in solid
 ;}
-
 spiderBallDirection: ds 1 ; $D042 - Spider ball translational direction
 ;{
 ;    1: Right
@@ -875,7 +951,6 @@ spiderBallDirection: ds 1 ; $D042 - Spider ball translational direction
 ;    4: Up
 ;    8: Down
 ;}
-
 spiderDisplacement:  ds 1 ; $D043 - Distance moved by spider ball (non-directional)
 spiderRotationState: ds 1 ; $D044 - Spider ball rotational direction
 ;{
@@ -884,56 +959,58 @@ spiderRotationState: ds 1 ; $D044 - Spider ball rotational direction
 ;    2: Clockwise
 ;}
 
-samusItems: ds 1 ; $D045 - Samus' equipment
 
-debugItemIndex: ds 1 ; $D046 - Debug screen selector index
-
-vramTransferFlag: ds 1 ; $D047 - VRAM tiles update flag (see $FFB1..B6, $2BA3, $27BA)
-
+acidContactFlag: ds 1 ; $D062 - Flag set every frame if Samus is touching acid.
 waterContactFlag: ds 1 ; $D048 - Flag to tell if Samus is touching water
 samus_unmorphJumpTimer: ds 1 ; $D049 - Timer for allowing an unmorph jump. Decremented every frame. Written to in several places.
 
 bomb_mapYPixel: ds 1 ; $D04A - Bomb Y position in map-space (for BG collision)
 bomb_mapXPixel: ds 1 ; $D04B - Bomb X position in map-space (for BG collision)
 
-samusActiveWeapon: ds 1 ; $D04D - Weapon equipped.  See also $D055
-;{
-;    0: Normal
-;    1: Ice
-;    2: Wave
-;    3: Spazer
-;    4: Plasma
-;    8: Missile
-;}
-
-bankRegMirror: ds 1 ; $D04E - Bank
-
 samusInvulnerableTimer: ds 1 ; $D04F - Invincibility timer
 samusEnergyTanks:   ds 1 ; $D050 - Samus' max health, in tanks,     see also $D817
 samusCurHealthLow:  ds 1 ; $D051 - Samus' current health,           see also $D818/$D084
 samusCurHealthHigh: ds 1 ; $D052 - Samus' current health (in tanks) see also $D819/$D085
+samus_prevHealthLowByte: ds 1 ; $D0A1 - Previous value of health (low-byte)
 
 samusCurMissilesLow:  ds 1 ; $D053 - Samus' missiles (low byte)     see also $D81C
 samusCurMissilesHigh: ds 1 ; $D054 - Samus' missiles (high byte)
 
-samusBeam: ds 1 ; $D055 - Current beam that Samus owns. See also $D04D/$D816
+samusMaxMissilesLow:  ds 1 ; $D081 - Samus' max missiles, see also $D81A
+samusMaxMissilesHigh: ds 1 ; $D082 - Samus' max missiles (high byte)
+
+samusDispHealthLow:  ds 1 ; $D084 - Samus' health for display,   see also $D051/$D818
+samusDispHealthHigh: ds 1 ; $D085 - Samus' energy tanks for display, see also $D052/$D819
+samusDispMissilesLow:  ds 1 ; $D086 - Samus' missiles for display, see also $D053/$D81C
+samusDispMissilesHigh: ds 1 ; $D087 - Samus' missiles for display (high byte)
+
+
+acidDamageValue:  ds 1 ; $D077 - Acid damage. Saved to SRAM
+spikeDamageValue: ds 1 ; $D078 - Spike damage. Saved to SRAM
+
+deathFlag: ds 1 ; $D063 - Dying flag
 ;{
-;    0: Normal
-;    1: Ice
-;    2: Wave
-;    3: Spazer
-;    4: Plasma
+;    0: Not dying
+;    1: Dying
+;    FFh: Dead
 ;}
+deathAnimTimer: ds 1 ; $D059 - Death sequence timer
 
 samusSolidityIndex: ds 1 ; $D056 - Samus solid block threshold
+beamSolidityIndex: ds 1 ; $D08A - Projectile solid block threshold
+
 samus_screenSpritePriority: ds 1 ; $D057 - Room sprite priority
 ;{
 ;    0: Sprites over BG
 ;    1: BG over sprites
 ;}
-currentLevelBank: ds 1 ; $D058 - Bank for current room
+saveContactFlag: ds 1 ; $D07D - On save pillar flag
+;{
+;    0: Not on save pillar
+;    FFh: On save pillar
+;}
+saveMessageCooldownTimer: ds 1 ; $D088 - Cooldown timer for game save message (for displaying the "Completed" text)
 
-deathAnimTimer: ds 1 ; $D059 - Death sequence timer
 
 samusSpriteCollisionProcessedFlag: ds 1 ; $D05C - Flag set when collision_samusEnemies ($32AB) is executed to prevent it from being executed unnecessarily
 
@@ -944,163 +1021,49 @@ collision_pEnemyLow:  ds 1 ; $D05E - Enemy data pointer of target enemy (if coll
 collision_pEnemyHigh: ds 1 ; $D05F
 collision_weaponDir:  ds 1 ; $D060 - Projectile direction - Set to [$D012] if shot
 
-acidContactFlag: ds 1 ; $D062 - Flag set every frame if Samus is touching acid.
 
-deathFlag: ds 1 ; $D063 - Dying flag
-;{
-;    0: Not dying
-;    1: Dying
-;    FFh: Dead
-;}
 samusTopOamOffset: ds 1 ; $D064 - Last OAM offset used by Samus, HUD, etc. Used in by door transition routine ($239C) to erase enemies
 
-vramTransfer_srcBank: ds 1 ; $D065 - VRAM tiles update source bank (see $FFB1..B6, $2BA3)
+vramTransfer_srcBank: ds 1 
 
-countdownTimerLow:  ds 1 ; $D066 - Generic countdown timer used for
-countdownTimerHigh: ds 1 ; $D067 -  various events
-;{
-;    Decremented during v-blank interrupt handler.
-;    Set to 140h on loading Samus. Whilst set, Samus can't move when facing screen and low health beep doesn't play.
-;    Set to 2Fh on door fade, cleared on Dh, used as index for palette fade.
-;    Set to FFh on game over, reboots on 0.
-;    Set to 160h by ability-get, 60h for missile-get, 0 for refill. Whilst set, varia suit and other pickups stall.
-;    Set to FFFFh on load title screen. Checked as timer for title screen flashing
-;    Used in many other places in bank 5
-;}
-enemySolidityIndex_canon: ds 1 ; $D069 - Canonicaly copy of the enemy solid block threshold (not used by enemy code, however)
+variaAnimationFlag: ds 1 ; $D08C - Flag for doing the varia-collection-style VRAM update (pixel-row by pixel-row) -- $00: off, $FF: on
 
-itemCollected: ds 1 ; $D06C - Item pickup being collected at the moment. Set to ([enemy sprite ID] - 81h) / 2 + 1 by $2:4DD3
-;{
-;    1: Plasma
-;    2: Ice
-;    3: Wave
-;    4: Spazer
-;    5: Bomb
-;    6: Screw attack
-;    7: Varia
-;    8: Hi-jump
-;    9: Space jump
-;    Ah: Spider ball
-;    Bh: Spring ball
-;    Ch: Energy expansion
-;    Dh: Missile expansion
-;    Eh: Energy refill
-;    Fh: Missile refill
-;}
-itemCollectionFlag: ds 1 ; $D06D - Item collection flag. Stops the status bar from updating. Three values:
-;{
-;    $00 = No item is being collected
-;    $FF = Set by Item AI to indicate an item is being collected
-;    $03 = Set by handleItemPickup (00:372F) to tell the item AI that it's time to delete the item
-;}
-itemCollected_copy: ds 1 ; $D093 - Copy of $D06C, used by handleItemPickup (00:372F)
 
-itemOrb_collisionType:  ds 1 ; $D06F - Used (?) to override collision results during item collection
-itemOrb_pEnemyWramLow:  ds 1 ; $D070
-itemOrb_pEnemyWramHigh: ds 1 ; $D071
+metroidCountReal: ds 1 ; $D089 - Real number of metroids remaining (BCD)
+metroidCountDisplayed: ds 1 ; $D09A - Number of Metroids remaining (displayed, not real)
+metroidCountShuffleTimer: ds 1 ; $D096 - Metroids remaining shuffle timer
+metroidLCounterDisp: ds 1 ; $D0A7 - L Counter value to display (Metroids remaining in area)
+earthquakeTimer: ds 1 ; $D083 - Earthquake timer (how long the earthquake itself lasts)
+nextEarthquakeTimer: ds 1 ; $D091 - Time until next Metroid earthquake. Counts down in $100h frame intervals after killing a metroid.
 
-samus_spinAnimationTimer: ds 1 ; $D072 - Animation timer for spinning. Incremented by general pose handler and door transitions.
 
-credits_textPointerLow:  ds 1 ; $D073 - Pointer to the working copy of the credits in SRAM. Stops being incremented when it hits the byte $F0. Character data is subtracted by $21 to adjust to almost-ASCII
-credits_textPointerHigh: ds 1 ; $D074
-credits_nextLineReady: ds 1 ; $D076 - Flag to indicate that the next line of the credits is ready to be uploaded
+gameTimeSeconds: ds 1 ; $D0A2 - 256-frames long (~1/14 of a minute), not 60 frames long. In-game time, but not saved
+gameTimeMinutes: ds 1 ; $D098 - In-game timer, minutes
+gameTimeHours:   ds 1 ; $D099 - In-game timer, hours
 
-acidDamageValue:  ds 1 ; $D077 - Acid damage. Saved to SRAM
-spikeDamageValue: ds 1 ; $D078 - Spike damage. Saved to SRAM
+debugFlag: ds 1 ; $D0A0 - Activates debug pause menu and other stuff
+debugItemIndex: ds 1 ; $D046 - Debug screen selector index
+
 
 loadingFromFile: ds 1 ; $D079 - 00h: loading new game, otherwise: loading from file. Adjusts behaviors relating to loading the font and if Samus stays facing the screen.
 
 title_clearSelected: ds 1 ; $D07A - 0: Start selected, 1: Clear selected
 titleStarY: ds 1 ; $D07B - Star Y position
 titleStarX: ds 1 ; $D07C - Star X position
-
-saveContactFlag: ds 1 ; $D07D - On save pillar flag
-;{
-;    0: Not on save pillar
-;    FFh: On save pillar
-;}
-
-bg_palette:  ds 1 ; $D07E - BG palette
-ob_palette0: ds 1 ; $D07F - Object 0 palette
-ob_palette1: ds 1 ; $D080 - Object 1 palette
-
-samusMaxMissilesLow:  ds 1 ; $D081 - Samus' max missiles, see also $D81A
-samusMaxMissilesHigh: ds 1 ; $D082 - Samus' max missiles (high byte)
-
-earthquakeTimer: ds 1 ; $D083 - Earthquake timer (how long the earthquake itself lasts)
-
-samusDispHealthLow:  ds 1 ; $D084 - Samus' health for display,   see also $D051/$D818
-samusDispHealthHigh: ds 1 ; $D085 - Samus' energy tanks for display, see also $D052/$D819
-samusDispMissilesLow:  ds 1 ; $D086 - Samus' missiles for display, see also $D053/$D81C
-samusDispMissilesHigh: ds 1 ; $D087 - Samus' missiles for display (high byte)
-
-saveMessageCooldownTimer: ds 1 ; $D088 - Cooldown timer for game save message (for displaying the "Completed" text)
-metroidCountReal: ds 1 ; $D089 - Real number of metroids remaining (BCD)
-
-beamSolidityIndex: ds 1 ; $D08A - Projectile solid block threshold
-
-queen_roomFlag: ds 1 ; $D08B - 11h: In Metroid Queen's room (set by screen transition command 8), other values less than 10h: not in Queen's room
-
-variaAnimationFlag: ds 1 ; $D08C - Flag for doing the varia-collection-style VRAM update (pixel-row by pixel-row) -- $00: off, $FF: on
-
-weaponType: ds 1 ; $D08D - Type of projectile currently being processed
-
-doorIndexLow:  ds 1 ; $D08E - Index of screen transition command set. Set to [$4300 + ([screen Y position high] * 10h + [screen X position high]) * 2] & ~800h by set up door transition
-doorIndexHigh: ds 1 ; $D08F
-
-queen_eatingState: ds 1 ; $D090 - Metroid Queen eating pose
-;{
-;    Sets Samus pose = escaping Metroid Queen when 7, checked for 5/20h and set to 6 in in Metroid Queen's mouth
-;    0: Otherwise                        - Set by Queen
-;    1: Samus entering mouth             - Set by Samus collision
-;    2: Mouth closing                    - Set by Samus pose handler
-;    3: Mouth closed                     - Set by Queen
-;    4: Bombed whilst mouth closed       - Set by bomb collision
-;    5: Samus escaping bombed mouth      - Set by Queen
-;    6: Swallowing Samus                 - Set by Samus pose handler
-;    7: Bombed whilst swallowing Samus   - Set by bomb collision
-;    8: Samus escaping bombed stomach    - Set by Queen
-;    10h: Paralysed (can enter mouth)    - Set by beam collision
-;    20h: Dying (from bombing the mouth) - Set by Queen
-;    22h: Dying                          - Set by Queen
-;}
-
-nextEarthquakeTimer: ds 1 ; $D091 - Time until next Metroid earthquake. Counts down in $100h frame intervals after killing a metroid.
-
-currentRoomSong: ds 1 ; $D092 - Song for room. Used when restoring song when loading a save and after some other events
-
-
-metroidCountShuffleTimer: ds 1 ; $D096 - Metroids remaining shuffle timer
-
-credits_samusAnimState: ds 1 ; $D097 - Samus' animation state during the credits
-
-gameTimeMinutes: ds 1 ; $D098 - In-game timer, minutes
-gameTimeHours:   ds 1 ; $D099 - In-game timer, hours
-
-metroidCountDisplayed: ds 1 ; $D09A - Number of Metroids remaining (displayed, not real)
-
-fadeInTimer: ds 1 ; $D09B - Fade in timer. Max value of 3Fh, is set to zero when Dh reached
-
-credits_runAnimFrame:   ds 1 ; $D09C - Tracks current animation frame of run animation
-credits_runAnimCounter: ds 1 ; $D09D - Counts video frames between animation frames
-
-justStartedTransition: ds 1 ; $D09E - $00 = Normal, $FF = Just entered a screen transition
-
-credits_scrollingDone: ds 1 ; $D09F - Flag to indicate if credits stopped scrolling (allows timer to display)
-
-debugFlag: ds 1 ; $D0A0 - Activates debug pause menu and other stuff
-
-samus_prevHealthLowByte: ds 1 ; $D0A1 - Previous value of health (low-byte)
-
-gameTimeSeconds: ds 1 ; $D0A2 - 256-frames long (~1/14 of a minute), not 60 frames long. In-game time, but not saved
-
 activeSaveSlot: ds 1 ; $D0A3 - Save slot
 title_showClearOption: ds 1 ; $D0A4 - Show clear save slot option flag
 
-songRequest_afterEarthquake: ds 1 ; $D0A5 - Song to play after earthquake
-sound_playQueenRoar: ds 1 ; $D0A6 - Enable Queen's distant roar as a sound effect
 
-metroidLCounterDisp: ds 1 ; $D0A7 - L Counter value to display (Metroids remaining in area)
+fadeInTimer: ds 1 ; $D09B - Fade in timer. Max value of 3Fh, is set to zero when Dh reached
+credits_textPointerLow:  ds 1 ; $D073 - Pointer to the working copy of the credits in SRAM. Stops being incremented when it hits the byte $F0. Character data is subtracted by $21 to adjust to almost-ASCII
+credits_textPointerHigh: ds 1 ; $D074
+credits_nextLineReady: ds 1 ; $D076 - Flag to indicate that the next line of the credits is ready to be uploaded
+credits_samusAnimState: ds 1 ; $D097 - Samus' animation state during the credits
+credits_runAnimFrame:   ds 1 ; $D09C - Tracks current animation frame of run animation
+credits_runAnimCounter: ds 1 ; $D09D - Counts video frames between animation frames
+credits_scrollingDone: ds 1 ; $D09F - Flag to indicate if credits stopped scrolling (allows timer to display)
+
+
 
 ; $D0A9..$D0FF - Unused
 

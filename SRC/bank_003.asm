@@ -466,9 +466,9 @@ loadOneEnemy: ;{ 03:422F
     ; Get base address of enemy
     call loadEnemy_getFirstEmptySlot
     ld a, l
-    ld [enemy_pWramLow], a
+    ld [enemy_pWram], a
     ld a, h
-    ld [enemy_pWramHigh], a
+    ld [enemy_pWram+1], a
     ; Set status to active
     xor a
     ld [hl+], a
@@ -524,10 +524,10 @@ loadOneEnemy: ;{ 03:422F
     .endIf:
 
     ; Reload enemy WRAM address (at the sprite type)
-    ld a, [enemy_pWramLow]
+    ld a, [enemy_pWram]
     add $03
     ld l, a
-    ld a, [enemy_pWramHigh]
+    ld a, [enemy_pWram+1]
     ld h, a
     ; Load sprite type
     ld a, [hl+]
@@ -559,7 +559,7 @@ loadOneEnemy: ;{ 03:422F
     ld [hl], c
 
     ; Load enemy spawn flag
-    ld a, [enemy_pWramLow]
+    ld a, [enemy_pWram]
     add $1c
     ld l, a
     ld a, [loadEnemy_spawnFlagTemp]
@@ -712,7 +712,7 @@ enemy_deleteSelf: ;{ 03:6AE7
     .endIf_A:
 
     ; Clear enemy AI pointer, and screen coordinates
-    ld hl, hEnemy.pAI_low
+    ld hl, hEnemy.pAI
     ld a, $ff
     ld [hl+], a
     ld [hl+], a
@@ -725,7 +725,7 @@ enemy_deleteSelf: ;{ 03:6AE7
     dec [hl]
     ; Check if [enSprCollision.pEnemyHigh] = [$FFFD]
     ld hl, enSprCollision.pEnemyHigh
-    ld de, hEnemyWramAddrHigh
+    ld de, hEnemyWramAddr+1
     ld a, [de]
     cp [hl]
         ret nz
@@ -960,9 +960,9 @@ jr .findNextEnemy ;}
 scrollEnemies_loadToHram: ;{ 03:6C58
     ; Save base address to temp
     ld a, l
-    ld [enemy_pWramLow], a
+    ld [enemy_pWram], a
     ld a, h
-    ld [enemy_pWramHigh], a
+    ld [enemy_pWram+1], a
     ; Load status and pixel position
     ld a, [hl+]
     ldh [hEnemy.status], a
@@ -983,9 +983,9 @@ ret ;}
 ; Helper function as well
 scrollEnemies_saveToWram: ;{ 03:6C74
     ; Save base address to temp
-    ld a, [enemy_pWramLow]
+    ld a, [enemy_pWram]
     ld l, a
-    ld a, [enemy_pWramHigh]
+    ld a, [enemy_pWram+1]
     ld h, a
     ; Don't bother saving status
     inc l
@@ -1091,9 +1091,7 @@ queen_initialize: ;{ 03:6D4A
     ld hl, queen_interruptList
     ld [hl], $ff
     ld a, l
-    ld [queen_pInterruptListLow], a
-    ld a, h
-    ld [queen_pInterruptListHigh], a
+    ld [queen_pInterruptList], a
     
     ; Initialize the neck movement sums (why not with zero?)
     ld a, $09
@@ -1103,9 +1101,9 @@ queen_initialize: ;{ 03:6D4A
     ; Initialize OAM scratchpad pointers
     ld hl, oamScratchpad
     ld a, l
-    ld [queen_pOamScratchpadLow], a
+    ld [queen_pOamScratchpad], a
     ld a, h
-    ld [queen_pOamScratchpadHigh], a
+    ld [queen_pOamScratchpad+1], a
     
     ; Initialize wall sprites
     ld hl, queen_wallOAM ; $C338
@@ -1132,9 +1130,9 @@ queen_initialize: ;{ 03:6D4A
     ; Initialize Queen's state to Init fight pt 1 (wait to scream)
     ld hl, queen_stateList
     ld a, l
-    ld [queen_pNextStateLow], a
+    ld [queen_pNextState], a
     ld a, h
-    ld [queen_pNextStateHigh], a
+    ld [queen_pNextState+1], a
     ld a, queenState_startA
     ld [queen_state], a
     
@@ -1430,7 +1428,7 @@ queen_setActorPositions: ;{ 03:6F07
         and a
             ret nz
         ; Exit if OAM scratchpad is being unused
-        ld a, [queen_pOamScratchpadLow]
+        ld a, [queen_pOamScratchpad]
         cp $00
             ret z
         ; Read X/Y positions from OAM scratchpad to enemy RAM !?
@@ -1438,7 +1436,7 @@ queen_setActorPositions: ;{ 03:6F07
         ; HL = X position of the last sprite
         inc a
         ld l, a
-        ld a, [queen_pOamScratchpadHigh]
+        ld a, [queen_pOamScratchpad+1]
         ld h, a
         
         ; Setup destination pointer
@@ -1527,11 +1525,11 @@ queen_drawHead: ;{
     .resume_A: ; 03:700E
         ld a, [queen_headDest]
         ld l, a
-        ld a, [queen_headSrcHigh]
-        ld d, a
-        ld a, [queen_headSrcLow]
-        ld e, a
         ld h, HIGH(vramDest_queenHead)
+        ld a, [queen_headSrc]
+        ld e, a
+        ld a, [queen_headSrc+1]
+        ld d, a
         jr .resume_B
 .entry: ; 03:701E - Entry point
     ld a, [queen_headFrameNext]
@@ -1579,10 +1577,10 @@ queen_drawHead: ;{
         ; Continue rendering next frame
         ld a, l
         ld [queen_headDest], a
-        ld a, d
-        ld [queen_headSrcHigh], a
         ld a, e
-        ld [queen_headSrcLow], a
+        ld [queen_headSrc], a
+        ld a, d
+        ld [queen_headSrc+1], a
         ld a, $ff
         ld [queen_headFrameNext], a
         ret
@@ -1732,7 +1730,7 @@ queen_writeOam: ;{ 03:7140
     ld c, $06
     .loop_A:
         ; Break if at the last sprite
-        ld a, [queen_pOamScratchpadLow]
+        ld a, [queen_pOamScratchpad]
         add $08
         cp l
             jr z, .break
@@ -1857,13 +1855,13 @@ queen_adjustSpritesForCamera: ;{ 03:71CF
     ld c, a
     
     ; Skip ahead if OAM scratchpad is being unused (low byte of pointer is $00)
-    ld a, [queen_pOamScratchpadLow]
+    ld a, [queen_pOamScratchpad]
     cp $00
     jr z, .endIf_B
         ; Set OAM scratchpad pointer (should be pointing at an X value)
         add d
         ld l, a
-        ld a, [queen_pOamScratchpadHigh]
+        ld a, [queen_pOamScratchpad+1]
         ld h, a
         ; Iterate backwards through the OAM scratchpad
         .loop_A:
@@ -1959,9 +1957,9 @@ ret ;}
 
 ; Neck extension related (draw neck?)
 queen_drawNeck: ;{ 03:7230
-    ld a, [queen_pOamScratchpadLow]
+    ld a, [queen_pOamScratchpad]
     ld l, a
-    ld a, [queen_pOamScratchpadHigh]
+    ld a, [queen_pOamScratchpad+1]
     ld h, a
     
     ; Exit if state 0
@@ -2040,9 +2038,9 @@ queen_drawNeck: ;{ 03:7230
     
 .saveScratchpadPointer:
     ld a, l
-    ld [queen_pOamScratchpadLow], a
+    ld [queen_pOamScratchpad], a
     ld a, h
-    ld [queen_pOamScratchpadHigh], a
+    ld [queen_pOamScratchpad+1], a
 ret
 
 .retractionCase:
@@ -2086,9 +2084,9 @@ queen_moveNeck: ;{ 03:72B8
         jp z, .walk
     ld b, a
     ; Load pointer
-    ld a, [queen_pNeckPatternLow]
+    ld a, [queen_pNeckPattern]
     ld l, a
-    ld a, [queen_pNeckPatternHigh]
+    ld a, [queen_pNeckPattern+1]
     ld h, a
     
     ; Check if extending or retracting
@@ -2256,9 +2254,9 @@ jr .extend
 .saveNeckPointer:
     ; Save neck pattern and exit
     ld a, l
-    ld [queen_pNeckPatternLow], a
+    ld [queen_pNeckPattern], a
     ld a, h
-    ld [queen_pNeckPatternHigh], a
+    ld [queen_pNeckPattern+1], a
 ret
 
 .doneExtending:
@@ -2362,9 +2360,9 @@ jr .saveNeckPointer ; Save Neck Pattern and Exit
         ; Clear OAM scratchpad pointer
         ld hl, oamScratchpad
         ld a, l
-        ld [queen_pOamScratchpadLow], a
+        ld [queen_pOamScratchpad], a
         ld a, h
-        ld [queen_pOamScratchpadHigh], a
+        ld [queen_pOamScratchpad+1], a
         
         ; Reset movement sum (?)
         ld a, $09
@@ -2446,9 +2444,9 @@ ret ;}
 
 ; Load pointer to HL
 queen_loadNeckBasePointer: ;{ 03:7466
-    ld a, [queen_pNeckPatternBaseLow]
+    ld a, [queen_pNeckPatternBase]
     ld l, a
-    ld a, [queen_pNeckPatternBaseHigh]
+    ld a, [queen_pNeckPatternBase+1]
     ld h, a
 ret ;}
 
@@ -2463,9 +2461,9 @@ queen_setNeckBasePointer: ;{ 03:746F
     add hl, de
     ; Load pointer
     ld a, [hl+]
-    ld [queen_pNeckPatternBaseLow], a
+    ld [queen_pNeckPatternBase], a
     ld a, [hl]
-    ld [queen_pNeckPatternBaseHigh], a
+    ld [queen_pNeckPatternBase+1], a
 ret ;}
 
 ; Queen state table
@@ -3119,9 +3117,9 @@ ret ;}
 
 queenStateFunc_prepEatingSamus: ;{ 03:772B - Queen State $0D: Prep Samus in mouth
     ; Load neck pointer
-    ld a, [queen_pNeckPatternLow]
+    ld a, [queen_pNeckPattern]
     ld l, a
-    ld a, [queen_pNeckPatternHigh]
+    ld a, [queen_pNeckPattern+1]
     ld h, a
     ; Move on to next state if we were at the very end of a neck extension (?)
     ld a, [hl]
@@ -3337,9 +3335,9 @@ queenStateFunc_forwardWalk: ;{ 03:783C - Queen State $01 - Walking forwards
 ;  also has an entry point for selecting the next state immediately
 queenStateFunc_pickNextState: ;{ 03:7846 - Queen State $0C: Pick next state from list
     ; Load pointer
-    ld a, [queen_pNextStateLow]
+    ld a, [queen_pNextState]
     ld l, a
-    ld a, [queen_pNextStateHigh]
+    ld a, [queen_pNextState+1]
     ld h, a
 .tryAgain:
     ; Return to start of table if the end is reached
@@ -3350,9 +3348,9 @@ queenStateFunc_pickNextState: ;{ 03:7846 - Queen State $0C: Pick next state from
       .direct: ; Alternate entry for directly setting the state pointer
         ; Save the state pointer
         ld a, l
-        ld [queen_pNextStateLow], a
+        ld [queen_pNextState], a
         ld a, h
-        ld [queen_pNextStateHigh], a
+        ld [queen_pNextState+1], a
         ret
     .else:
         ld hl, queen_stateList
@@ -3470,9 +3468,9 @@ jp queenStateFunc_pickNextState ;}
 
 queenStateFunc_prepRetractingNeck: ;{ 03:78F7 - Queen State $04: Prep neck retraction
     ; Load neck pointer to HL
-    ld a, [queen_pNeckPatternLow]
+    ld a, [queen_pNeckPattern]
     ld l, a
-    ld a, [queen_pNeckPatternHigh]
+    ld a, [queen_pNeckPattern+1]
     ld h, a
     ; If we were fully extended, simply move to the next state
     ld a, [hl]
@@ -3614,16 +3612,16 @@ queenStateFunc_stomachBombed: ;{ 03:7970 - Queen State $08: Stomach Just Bombed
         cp LOW(queen_bentNeckOAM_end) ; $1C
     jr nz, .loop
 
-    ; Decrement queen_pOamScratchpadLow by four
+    ; Decrement queen_pOamScratchpad by four
     ; (unsure why it does this, but I think it's to make the sprite erasing code work properly)
     dec l
     dec l
     dec l
     dec l
     ld a, l
-    ld [queen_pOamScratchpadLow], a
+    ld [queen_pOamScratchpad], a
     ld a, h
-    ld [queen_pOamScratchpadHigh], a
+    ld [queen_pOamScratchpad+1], a
     
     ; Select neck pattern (vomiting Samus)
     ld a, $04
@@ -3688,9 +3686,9 @@ queenStateFunc_vomitingSamus: ;{ 03:79E1 - Queen State $0A: Spitting Samus out o
         ld [queen_state], a
         
         ; Set neck pattern
-        ld a, [queen_pNeckPatternLow]
+        ld a, [queen_pNeckPattern]
         ld l, a
-        ld a, [queen_pNeckPatternHigh]
+        ld a, [queen_pNeckPattern+1]
         ld h, a
         dec hl
         jp queen_moveNeck.saveNeckPointer
@@ -3730,9 +3728,9 @@ queenStateFunc_doneVomitingSamus: ;{ 03:7A1D - Queen State $0B: Done spitting Sa
     ; Reset OAM scratchpad pointer
     ld hl, oamScratchpad
     ld a, l
-    ld [queen_pOamScratchpadLow], a
+    ld [queen_pOamScratchpad], a
     ld a, h
-    ld [queen_pOamScratchpadHigh], a
+    ld [queen_pOamScratchpad+1], a
     ; Pick next state
 jp queenStateFunc_pickNextState ;}
 
@@ -3764,9 +3762,9 @@ queen_killFromStomach: ;{ 03:7A4D Kill Queen from stomach
     ; Reset OAM scratchpad pointer
     ld hl, queen_objectOAM ; $C308
     ld a, l
-    ld [queen_pOamScratchpadLow], a
+    ld [queen_pOamScratchpad], a
     ld a, h
-    ld [queen_pOamScratchpadHigh], a
+    ld [queen_pOamScratchpad+1], a
     ; Set priority bit of the first two sprites (why?)
     inc l
     inc l
@@ -3881,7 +3879,7 @@ queenStateFunc_disintegrate: ;{ 03:7B05 - Queen State $12:  - Dying pt 1 (disint
     
     ; Get starting address for next disintegration
     or LOW(vramDest_queenDeath_firstTile) ;$10
-    ld [queen_pDeathChrLow], a
+    ld [queen_pDeathChr], a
     ; Get next value of index
     ; NOTE: This code relies on the relative primality of 3 and 8
     ;  to ensure every value from 0-7 is iterated through
@@ -3910,14 +3908,14 @@ queenStateFunc_disintegrate: ;{ 03:7B05 - Queen State $12:  - Dying pt 1 (disint
     ld [queen_deathBitmask], a
     ; Load high byte of starting address
     ld a, HIGH(vramDest_queenDeath_firstTile) ; $8B
-    ld [queen_pDeathChrHigh], a
+    ld [queen_pDeathChr+1], a
 ret
 
 .nextState:
     ld a, LOW(vramDest_queenDeath_bodyStart)
-    ld [queen_pDeleteBodyLow], a
+    ld [queen_pDeleteBody], a
     ld a, HIGH(vramDest_queenDeath_bodyStart)
-    ld [queen_pDeleteBodyHigh], a
+    ld [queen_pDeleteBody+1], a
     ; Set state to "Dying part 2"
     ld a, queenState_deleteBody
     ld [queen_state], a
@@ -3932,9 +3930,9 @@ queen_disintegrate: ;{ 03:7B69
         ret z
     ld b, a
     ; Load starting address
-    ld a, [queen_pDeathChrLow]
+    ld a, [queen_pDeathChr]
     ld l, a
-    ld a, [queen_pDeathChrHigh]
+    ld a, [queen_pDeathChr+1]
     ld h, a
     ld de, $0008 ; Increment value
     ld c, $1a ; Max updates per frame
@@ -3958,9 +3956,9 @@ queen_disintegrate: ;{ 03:7B69
         ; Premature exit
         ; Save pointer to keep clearing pixels next frame
         ld a, h
-        ld [queen_pDeathChrHigh], a
+        ld [queen_pDeathChr+1], a
         ld a, l
-        ld [queen_pDeathChrLow], a
+        ld [queen_pDeathChr], a
         ret
         
     .break:
@@ -3978,9 +3976,9 @@ queen_disintegrate: ;{ 03:7B69
 ; Note: Queen State $16 (All Done) is here
 queenStateFunc_deleteBody: ;{ 03:7B9D - Queen State $13: Dying Part 2 (delete body)
     ; Get pointer
-    ld a, [queen_pDeleteBodyLow]
+    ld a, [queen_pDeleteBody]
     ld l, a
-    ld a, [queen_pDeleteBodyHigh]
+    ld a, [queen_pDeleteBody+1]
     ld h, a
 
     ; Delete row (routine runs during active display!!)
@@ -4014,9 +4012,9 @@ queenStateFunc_deleteBody: ;{ 03:7B9D - Queen State $13: Dying Part 2 (delete bo
     cp LOW(vramDest_queenDeath_bodyEnd)
     jr z, .else
         ; Save pointer for next frame
-        ld [queen_pDeleteBodyLow], a
+        ld [queen_pDeleteBody], a
         ld a, h
-        ld [queen_pDeleteBodyHigh], a
+        ld [queen_pDeleteBody+1], a
         ret
     .else:
         ; Clear variables
@@ -4121,10 +4119,9 @@ LCDCInterruptHandler: ;{ 03:7C7F
     push bc
     push de
     push hl
-    ld a, [queen_pInterruptListLow]
+    ld a, [queen_pInterruptList]
     ld l, a
-    ld a, [queen_pInterruptListHigh]
-    ld h, a
+    ld h, HIGH(queen_interruptList)
 
     .loop:
         ; If token is FF, do nothing and don't set up another interrupt
@@ -4191,9 +4188,7 @@ LCDCInterruptHandler: ;{ 03:7C7F
 .exitLastInterrupt:
     ; Save interrupt instruction pointer
     ld a, l
-    ld [queen_pInterruptListLow], a
-    ld a, h
-    ld [queen_pInterruptListHigh], a
+    ld [queen_pInterruptList], a
     pop hl
     pop de
     pop bc
@@ -4347,9 +4342,7 @@ VBlank_drawQueen: ;{ 03:7CF0
     ld [rLYC], a
     ; Prep interrupt pointer
     ld a, l
-    ld [queen_pInterruptListLow], a
-    ld a, h
-    ld [queen_pInterruptListHigh], a
+    ld [queen_pInterruptList], a
     ; Enable window display
     ld hl, rLCDC
     set B_LCDC_WINDOW, [hl]
